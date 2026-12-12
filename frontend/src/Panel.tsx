@@ -265,8 +265,8 @@ function FlatBOMGeneratorPanel({
           <Alert color='blue' variant='light' icon={<IconInfoCircle />}>
             <Text size='sm'>
               Click <strong>"Generate Flat BOM"</strong> to traverse the bill of
-              materials hierarchy for OpenCPC and calculate cumulative
-              quantities.
+              materials hierarchy for <strong>{partName}</strong> and calculate
+              cumulative quantities.
             </Text>
           </Alert>
 

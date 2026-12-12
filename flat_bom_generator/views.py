@@ -224,19 +224,17 @@ class FlatBOMView(APIView):
             logger.info(
                 f"[FlatBOM] Starting BOM traversal for part {part_id} ({part.name})"
             )
-            flat_bom, total_ifps_processed, bom_warnings, max_depth_reached = (
-                get_flat_bom(
-                    part_id,
-                    max_depth=max_depth,
-                    expand_purchased_assemblies=expand_purchased_assemblies,
-                    category_mappings=category_mappings,
-                )
+            flat_bom, total_ifps_processed, max_depth_reached = get_flat_bom(
+                part_id,
+                max_depth=max_depth,
+                expand_purchased_assemblies=expand_purchased_assemblies,
+                category_mappings=category_mappings,
             )
             logger.info(
                 f"[FlatBOM] Traversal complete: {len(flat_bom)} unique parts, {total_ifps_processed} IFPs processed, max depth: {max_depth_reached}"
             )
 
-            warnings = list(bom_warnings)
+            warnings = []
 
             # WARNING GENERATION TESTING APPROACH:
             # View-level aggregation logic (lines 334-421) is NOT directly tested via integration
@@ -561,9 +559,9 @@ class FlatBOMView(APIView):
                 status=status.HTTP_200_OK,
             )
 
-        except Exception as e:
+        except Exception:
             logger.exception(f"Error generating flat BOM for part {part_id}")
             return Response(
-                {"error": f"Failed to generate flat BOM: {e!s}"},
+                {"error": "Failed to generate flat BOM"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )

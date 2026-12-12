@@ -23,7 +23,7 @@ class BOMTraversalIntegrationTests(InvenTreeTestCase):
     """Integration tests for BOM traversal functions with real models."""
     
     def test_get_flat_bom_accepts_part_id_and_returns_tuple(self):
-        """get_flat_bom should accept part ID and return 4-tuple."""
+        """get_flat_bom should accept part ID and return 3-tuple."""
         from flat_bom_generator.bom_traversal import get_flat_bom
         from part.models import Part, PartCategory
         
@@ -38,16 +38,15 @@ class BOMTraversalIntegrationTests(InvenTreeTestCase):
             is_template=False
         )
         
-        # Should not raise exception, should return 4-tuple
+        # Should not raise exception, should return 3-tuple
         result = get_flat_bom(part.pk)
         self.assertIsInstance(result, tuple)
-        self.assertEqual(len(result), 4)
+        self.assertEqual(len(result), 3)
         
         # Unpack tuple
-        flat_bom, imp_count, warnings, max_depth = result
+        flat_bom, imp_count, max_depth = result
         self.assertIsInstance(flat_bom, list)
         self.assertIsInstance(imp_count, int)
-        self.assertIsInstance(warnings, list)
         self.assertIsInstance(max_depth, int)
     
     def test_deduplicate_and_sum_works_with_dict_list(self):

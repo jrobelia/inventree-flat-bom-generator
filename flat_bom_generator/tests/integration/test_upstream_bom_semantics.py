@@ -45,7 +45,7 @@ class UpstreamBomSemanticsTests(InvenTreeTestCase):
     def _flat(self, part):
         from flat_bom_generator.bom_traversal import get_flat_bom
 
-        flat_bom, _ifps, _warnings, _depth = get_flat_bom(part.pk)
+        flat_bom, _ifps, _depth = get_flat_bom(part.pk)
         return {row['part_id']: row for row in flat_bom}
 
     def test_piece_count_multiplies_line_total(self):

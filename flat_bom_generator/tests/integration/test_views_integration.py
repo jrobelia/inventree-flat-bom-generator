@@ -181,7 +181,7 @@ class FlatBOMIntegrationTests(InvenTreeTestCase):
         }
         
         # Call get_flat_bom with category mappings
-        result, imp_count, warnings, max_depth = get_flat_bom(
+        result, imp_count, max_depth = get_flat_bom(
             self.tla.pk,
             category_mappings=category_mappings
         )
@@ -203,7 +203,7 @@ class FlatBOMIntegrationTests(InvenTreeTestCase):
         from flat_bom_generator.bom_traversal import get_flat_bom
         
         category_mappings = {'FAB': [self.fab_cat.pk], 'COML': [self.coml_cat.pk]}
-        result, imp_count, warnings, max_depth = get_flat_bom(
+        result, imp_count, max_depth = get_flat_bom(
             self.tla.pk, category_mappings=category_mappings
         )
         
@@ -375,7 +375,7 @@ class FlatBOMIntegrationTests(InvenTreeTestCase):
         
         # Get real BOM data
         category_mappings = {'FAB': [self.fab_cat.pk], 'COML': [self.coml_cat.pk]}
-        bom_data, imp_count, warnings, max_depth = get_flat_bom(
+        bom_data, imp_count, max_depth = get_flat_bom(
             self.tla.pk, category_mappings=category_mappings
         )
         self.assertGreater(len(bom_data), 0, "Should have BOM items")
@@ -451,7 +451,7 @@ class FlatBOMIntegrationTests(InvenTreeTestCase):
         from flat_bom_generator.bom_traversal import get_flat_bom
         
         category_mappings = {'FAB': [self.fab_cat.pk], 'COML': [self.coml_cat.pk]}
-        result, imp_count, warnings, max_depth = get_flat_bom(
+        result, imp_count, max_depth = get_flat_bom(
             self.tla.pk, category_mappings=category_mappings
         )
         
@@ -536,7 +536,7 @@ class FlatBOMIntegrationTests(InvenTreeTestCase):
         )
         
         category_mappings = {'FAB': [self.fab_cat.pk], 'COML': [self.coml_cat.pk]}
-        result, imp_count, warnings, max_depth = get_flat_bom(
+        result, imp_count, max_depth = get_flat_bom(
             empty_part.pk, category_mappings=category_mappings
         )
         
@@ -553,7 +553,7 @@ class FlatBOMIntegrationTests(InvenTreeTestCase):
         self.coml2.save()
         
         category_mappings = {'FAB': [self.fab_cat.pk], 'COML': [self.coml_cat.pk]}
-        result, imp_count, warnings, max_depth = get_flat_bom(
+        result, imp_count, max_depth = get_flat_bom(
             self.tla.pk, category_mappings=category_mappings
         )
         
@@ -570,7 +570,7 @@ class FlatBOMIntegrationTests(InvenTreeTestCase):
         from flat_bom_generator.bom_traversal import get_flat_bom
         
         category_mappings = {'FAB': [self.fab_cat.pk], 'COML': [self.coml_cat.pk]}
-        result, imp_count, warnings, max_depth = get_flat_bom(
+        result, imp_count, max_depth = get_flat_bom(
             self.tla.pk, category_mappings=category_mappings
         )
         

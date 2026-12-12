@@ -41,13 +41,12 @@ class BOMTraversalIntegrationTests(InvenTreeTestCase):
         # Should not raise exception, should return 4-tuple
         result = get_flat_bom(part.pk)
         self.assertIsInstance(result, tuple)
-        self.assertEqual(len(result), 4)
+        self.assertEqual(len(result), 3)
         
         # Unpack tuple
-        flat_bom, imp_count, warnings, max_depth = result
+        flat_bom, imp_count, max_depth = result
         self.assertIsInstance(flat_bom, list)
         self.assertIsInstance(imp_count, int)
-        self.assertIsInstance(warnings, list)
         self.assertIsInstance(max_depth, int)
     
     def test_deduplicate_and_sum_works_with_dict_list(self):

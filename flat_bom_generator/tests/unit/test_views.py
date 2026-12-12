@@ -11,7 +11,9 @@ since we don't have full InvenTree environment in unit tests.
 Run: python -m unittest flat_bom_generator.tests.test_views
 """
 
+import sys
 import unittest
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch, call
 
 # Configure Django settings before importing views
@@ -39,7 +41,6 @@ if not settings.configured:
 try:
     import InvenTree.permissions  # noqa: F401
 except ImportError:
-    import sys
     import types
 
     _pkg = sys.modules.setdefault("InvenTree", types.ModuleType("InvenTree"))
@@ -52,6 +53,78 @@ except ImportError:
     _pkg.permissions = _perms
     sys.modules["InvenTree.permissions"] = _perms
 
+
+
+class BOMReadFailureTests(unittest.TestCase):
+    @staticmethod
+    def _part(pk, *, assembly):
+        return SimpleNamespace(
+            pk=pk, IPN=f"P{pk}", name=f"Part {pk}", assembly=assembly,
+            units="", purchaseable=not assembly, description="", category=None,
+            active=True, image=None, total_stock=0, on_order=0, available_stock=0,
+            net_stock=0, quantity_to_order=0, maximum_stock=0,
+            allocation_count=lambda: 0, get_bom_items=MagicMock(),
+        )
+
+    def _render_bom(self, fail_at=None):
+        from django.db import DatabaseError
+        from flat_bom_generator.views import FlatBOMView
+
+        root = self._part(1, assembly=True)
+        leaf = self._part(2, assembly=False)
+        child = self._part(3, assembly=True)
+
+        def line(pk, part):
+            return SimpleNamespace(
+                pk=pk, sub_part=part, part=root, quantity=2, piece_count=1,
+                is_consumable=False, reference="", note="", optional=False, inherited=False,
+            )
+
+        manager = MagicMock()
+        manager.get.side_effect = lambda *, pk: {1: root, 2: leaf, 3: child}[pk]
+        manager.select_related.return_value = manager
+        root.get_bom_items.return_value.prefetch_related.return_value.select_related.return_value = [
+            line(10, leaf), line(11, child),
+        ]
+        child.get_bom_items.return_value.prefetch_related.return_value.select_related.return_value = []
+        if fail_at is not None:
+            {1: root, 3: child}[fail_at].get_bom_items.side_effect = DatabaseError(
+                "backend detail must not be in the response"
+            )
+
+        supplier_manager = MagicMock()
+        supplier_manager.filter.return_value.select_related.return_value.first.return_value = None
+        part_model = type("Part", (), {"objects": manager, "DoesNotExist": KeyError})
+        modules = {
+            "part.models": SimpleNamespace(Part=part_model),
+            "company.models": SimpleNamespace(
+                SupplierPart=SimpleNamespace(objects=supplier_manager)
+            ),
+            "plugin.registry": SimpleNamespace(
+                registry=SimpleNamespace(get_plugin=lambda _key: None)
+            ),
+        }
+        with patch.dict(sys.modules, modules):
+            return FlatBOMView().get(SimpleNamespace(query_params={}), part_id=1)
+
+    def test_error_response_when_root_or_nested_bom_read_fails(self):
+        for part_id in (1, 3):
+            with self.subTest(part_id=part_id):
+                response = self._render_bom(fail_at=part_id)
+                self.assertEqual(response.status_code, 500)
+                self.assertEqual(response.data, {"error": "Failed to generate flat BOM"})
+
+    def test_successful_read_still_reports_a_genuinely_childless_assembly(self):
+        response = self._render_bom()
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(
+            {item["part_id"]: item["total_qty"] for item in response.data["bom_items"]},
+            {2: 2, 3: 2},
+        )
+        self.assertEqual(
+            [(w["type"], w["part_id"]) for w in response.data["metadata"]["warnings"]],
+            [("assembly_no_children", 3)],
+        )
 
 
 class ViewsCodeStructureTests(unittest.TestCase):

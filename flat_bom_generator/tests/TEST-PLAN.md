@@ -373,7 +373,7 @@ def test_serializer_validates_real_part(self):
 - Tests max_depth parameter behavior at different thresholds
 - Validates that get_flat_bom returns max_depth_reached (integer, not boolean flag)
 
-**Learning:** get_flat_bom() returns `(flat_bom, imp_count, warnings, max_depth_reached)` where max_depth_reached is the actual depth traversed (integer), not a boolean flag.
+**Learning:** get_flat_bom() returns `(flat_bom, imp_count, max_depth_reached)` where max_depth_reached is the actual depth traversed (integer), not a boolean flag.
 
 ---
 

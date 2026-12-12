@@ -99,20 +99,12 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
         # Verify it's a circular reference error
         self.assertIn('Circular BOM reference', str(context.exception))
 
-    def test_get_flat_bom_handles_circular_reference(self):
-        """get_flat_bom should handle circular references gracefully."""
+    def test_get_flat_bom_propagates_circular_reference(self):
+        """A traversal failure must not be returned as a successful empty report."""
         from flat_bom_generator.bom_traversal import get_flat_bom
 
-        # Should complete without raising exception
-        result, imp_count, warnings, max_depth = get_flat_bom(self.part_a.pk)
-
-        # Should return a list (may be empty or contain valid leaf parts)
-        self.assertIsInstance(result, list)
-        
-        # Should not crash - result structure should be valid
-        for item in result:
-            self.assertIn('part_id', item)
-            self.assertIn('ipn', item)
+        with self.assertRaisesRegex(ValueError, "Circular BOM reference detected"):
+            get_flat_bom(self.part_a.pk)
 
     def test_circular_reference_raises_not_logs(self):
         """Circular reference detection raises ValueError, not just logging."""
@@ -135,8 +127,6 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
             # Verify it's the circular reference error
             self.assertIn('Circular BOM reference', str(context.exception))
             
-            # Note: get_flat_bom() catches this exception and logs it as ERROR
-            # but traverse_bom() itself raises the exception immediately
 
         finally:
             logger.removeHandler(handler)

@@ -104,7 +104,7 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
         from flat_bom_generator.bom_traversal import get_flat_bom
 
         # Should complete without raising exception
-        result, imp_count, warnings, max_depth = get_flat_bom(self.part_a.pk)
+        result, imp_count, max_depth = get_flat_bom(self.part_a.pk)
 
         # Should return a list (may be empty or contain valid leaf parts)
         self.assertIsInstance(result, list)

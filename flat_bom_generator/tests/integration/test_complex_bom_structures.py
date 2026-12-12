@@ -77,7 +77,7 @@ class SamePartMultiplePathsTests(InvenTreeTestCase):
     
     def test_same_part_appears_via_multiple_paths(self):
         """Same part in different branches should appear correctly."""
-        result, imp_count, warnings, max_depth = get_flat_bom(self.main_assy.pk)
+        result, imp_count, max_depth = get_flat_bom(self.main_assy.pk)
         
         # Should have exactly 1 unique part (the screw) in flat BOM
         self.assertEqual(len(result), 1, "Should have 1 unique leaf part")
@@ -88,7 +88,7 @@ class SamePartMultiplePathsTests(InvenTreeTestCase):
     
     def test_quantity_aggregation_across_paths(self):
         """Quantities should aggregate correctly: (2×4) + (3×2) = 14."""
-        result, imp_count, warnings, max_depth = get_flat_bom(self.main_assy.pk)
+        result, imp_count, max_depth = get_flat_bom(self.main_assy.pk)
         
         screw_entry = result[0]
         
@@ -100,7 +100,7 @@ class SamePartMultiplePathsTests(InvenTreeTestCase):
     
     def test_no_circular_reference_warning(self):
         """Same part in different paths should NOT trigger circular reference."""
-        result, imp_count, warnings, max_depth = get_flat_bom(self.main_assy.pk)
+        result, imp_count, max_depth = get_flat_bom(self.main_assy.pk)
         
         # Should have no warnings (same part via different paths is valid)
         self.assertEqual(len(warnings), 0, "Should have no circular reference warnings")
@@ -111,7 +111,7 @@ class SamePartMultiplePathsTests(InvenTreeTestCase):
         When the same part appears via multiple BOM paths, reference designators
         from all paths are aggregated into a single comma-separated string.
         """
-        result, imp_count, warnings, max_depth = get_flat_bom(self.main_assy.pk)
+        result, imp_count, max_depth = get_flat_bom(self.main_assy.pk)
         
         screw_entry = result[0]
         reference = screw_entry.get('reference', '')
@@ -166,7 +166,7 @@ class SamePartDifferentQuantitiesTests(InvenTreeTestCase):
     
     def test_quantities_sum_from_three_paths(self):
         """Quantities from 3 different paths should sum correctly."""
-        result, imp_count, warnings, max_depth = get_flat_bom(self.assy.pk)
+        result, imp_count, max_depth = get_flat_bom(self.assy.pk)
         
         self.assertEqual(len(result), 1, "Should have 1 unique part")
         
@@ -220,7 +220,7 @@ class WideBOMTests(InvenTreeTestCase):
     
     def test_wide_bom_has_20_children(self):
         """Wide BOM should have 20 unique leaf parts."""
-        result, imp_count, warnings, max_depth = get_flat_bom(self.power_supply.pk)
+        result, imp_count, max_depth = get_flat_bom(self.power_supply.pk)
         
         # Should have exactly 20 unique capacitors
         self.assertEqual(len(result), 20, "Should have 20 unique capacitors")
@@ -233,7 +233,7 @@ class WideBOMTests(InvenTreeTestCase):
     
     def test_wide_bom_quantities(self):
         """All capacitors should have quantity 2."""
-        result, imp_count, warnings, max_depth = get_flat_bom(self.power_supply.pk)
+        result, imp_count, max_depth = get_flat_bom(self.power_supply.pk)
         
         # Each capacitor appears once with qty=2
         for item in result:
@@ -241,7 +241,7 @@ class WideBOMTests(InvenTreeTestCase):
     
     def test_wide_bom_no_warnings(self):
         """Wide BOM should not generate warnings."""
-        result, imp_count, warnings, max_depth = get_flat_bom(self.power_supply.pk)
+        result, imp_count, max_depth = get_flat_bom(self.power_supply.pk)
         
         self.assertEqual(len(warnings), 0, "Should have no warnings")
     
@@ -250,7 +250,7 @@ class WideBOMTests(InvenTreeTestCase):
         import time
         
         start = time.time()
-        result, imp_count, warnings, max_depth = get_flat_bom(self.power_supply.pk)
+        result, imp_count, max_depth = get_flat_bom(self.power_supply.pk)
         elapsed = time.time() - start
         
         # Should complete in under 2 seconds (generous limit)
@@ -302,7 +302,7 @@ class MaxDepthBehaviorTests(InvenTreeTestCase):
     
     def test_no_max_depth_reaches_leaf(self):
         """Without max_depth limit, should reach leaf part at level 6."""
-        result, imp_count, warnings, max_depth_reached = get_flat_bom(self.level_0.pk)
+        result, imp_count, max_depth_reached = get_flat_bom(self.level_0.pk)
         
         # Should have exactly 1 leaf part (resistor at level 6)
         self.assertEqual(len(result), 1, "Should reach leaf part")
@@ -313,21 +313,21 @@ class MaxDepthBehaviorTests(InvenTreeTestCase):
     
     def test_max_depth_3_stops_early(self):
         """With max_depth=3, should stop at level 3 and set flag."""
-        result, imp_count, warnings, max_depth_reached = get_flat_bom(self.level_0.pk, max_depth=3)
+        result, imp_count, max_depth_reached = get_flat_bom(self.level_0.pk, max_depth=3)
         
         # Should have reached level 3
         self.assertEqual(max_depth_reached, 3, "Should have reached depth 3")
     
     def test_max_depth_5_stops_before_leaf(self):
         """With max_depth=5, should reach level 5 but not leaf at level 6."""
-        result, imp_count, warnings, max_depth_reached = get_flat_bom(self.level_0.pk, max_depth=5)
+        result, imp_count, max_depth_reached = get_flat_bom(self.level_0.pk, max_depth=5)
         
         # Should have reached level 5
         self.assertEqual(max_depth_reached, 5, "Should have reached depth 5")
     
     def test_max_depth_10_reaches_leaf(self):
         """With max_depth=10 (higher than BOM depth), should reach leaf."""
-        result, imp_count, warnings, max_depth_reached = get_flat_bom(self.level_0.pk, max_depth=10)
+        result, imp_count, max_depth_reached = get_flat_bom(self.level_0.pk, max_depth=10)
         
         # Should reach leaf normally
         self.assertEqual(len(result), 1, "Should reach leaf part")

@@ -224,19 +224,19 @@ class FlatBOMView(APIView):
             logger.info(
                 f"[FlatBOM] Starting BOM traversal for part {part_id} ({part.name})"
             )
-            flat_bom, total_ifps_processed, bom_warnings, max_depth_reached = (
-                get_flat_bom(
-                    part_id,
-                    max_depth=max_depth,
-                    expand_purchased_assemblies=expand_purchased_assemblies,
-                    category_mappings=category_mappings,
-                )
+            flat_bom, total_ifps_processed, max_depth_reached = get_flat_bom(
+                part_id,
+                max_depth=max_depth,
+                expand_purchased_assemblies=expand_purchased_assemblies,
+                category_mappings=category_mappings,
             )
             logger.info(
                 f"[FlatBOM] Traversal complete: {len(flat_bom)} unique parts, {total_ifps_processed} IFPs processed, max depth: {max_depth_reached}"
             )
 
-            warnings = list(bom_warnings)
+            # The traversal no longer carries a warnings list: a read failure
+            # raises and is answered below with a 500 and an error message (#55).
+            warnings = []
 
             # WARNING GENERATION TESTING APPROACH:
             # View-level aggregation logic (lines 334-421) is NOT directly tested via integration

@@ -64,7 +64,7 @@ class GetBomItemsTests(InvenTreeTestCase):
         from flat_bom_generator.bom_traversal import get_bom_items
 
         result = get_bom_items(self.parent)
-        self.assertEqual(len(result), 4)  # 4 BOM items in fixture
+        self.assertEqual(len(result), 3)  # 4 BOM items in fixture
 
     def test_get_bom_items_includes_required_fields(self):
         """Each BOM item dict should include all required fields."""

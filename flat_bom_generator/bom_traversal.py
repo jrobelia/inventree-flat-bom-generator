@@ -128,9 +128,12 @@ def get_bom_items(part) -> list[dict]:
 
         return items
 
-    except Exception as e:  # noqa: BLE001
-        logger.error(f"Could not fetch BOM items for part {part.pk}: {e}")
-        return []
+    except Exception:  # noqa: BLE001
+        # A failed read must not look like an assembly with no BOM lines
+        # (#55): the caller turns it into an error response, never a
+        # smaller BOM with a false "assembly has no BOM items" warning.
+        logger.exception(f"Could not fetch BOM items for part {part.pk}")
+        raise
 
 
 def traverse_bom(
@@ -663,51 +666,46 @@ def get_flat_bom(
             (display labels only - does not affect expansion)
 
     Returns:
-        Tuple of (flat_bom_list, total_internal_fab_processed, warnings_list,
-                  max_depth_reached)
+        Tuple of (flat_bom_list, total_internal_fab_processed,
+                  max_depth_reached). A read failure raises instead of
+        returning a smaller BOM (#55).
     """
     if category_mappings is None:
         category_mappings = {}
     from part.models import Part
 
-    try:
-        # Fetch part with category prefetched
-        part = Part.objects.select_related("category").get(pk=part_id)
+    # Fetch part with category prefetched. A missing part raises
+    # Part.DoesNotExist and a read failure raises its own error: the view
+    # checks existence first and returns 500 with a message on failure (#55).
+    part = Part.objects.select_related("category").get(pk=part_id)
 
-        # Step 1: Traverse BOM to build tree and count Internal Fab parts
-        logger.info(f"Traversing BOM for part {part_id} ({part.IPN})")
-        imp_counter = {"count": 0}
-        depth_tracker = {"max_level": 0}
-        bom_tree = traverse_bom(
-            part,
-            max_depth=max_depth,
-            category_mappings=category_mappings,
-            imp_counter=imp_counter,
-            depth_tracker=depth_tracker,
-        )
+    # Step 1: Traverse BOM to build tree and count Internal Fab parts
+    logger.info(f"Traversing BOM for part {part_id} ({part.IPN})")
+    imp_counter = {"count": 0}
+    depth_tracker = {"max_level": 0}
+    bom_tree = traverse_bom(
+        part,
+        max_depth=max_depth,
+        category_mappings=category_mappings,
+        imp_counter=imp_counter,
+        depth_tracker=depth_tracker,
+    )
 
-        # Step 2: Apply line-item / expansion matrix
-        logger.info(
-            f"Applying line-item matrix (expand_purchased_assemblies={expand_purchased_assemblies})"
-        )
-        leaf_parts = get_leaf_parts_only(
-            bom_tree, expand_purchased_assemblies=expand_purchased_assemblies
-        )
-        logger.info(f"Found {len(leaf_parts)} line-item instances")
+    # Step 2: Apply line-item / expansion matrix
+    logger.info(
+        f"Applying line-item matrix (expand_purchased_assemblies={expand_purchased_assemblies})"
+    )
+    leaf_parts = get_leaf_parts_only(
+        bom_tree, expand_purchased_assemblies=expand_purchased_assemblies
+    )
+    logger.info(f"Found {len(leaf_parts)} line-item instances")
 
-        # Step 3: Deduplicate and sum quantities
-        logger.info("Deduplicating and summing quantities")
-        flat_bom = deduplicate_and_sum(leaf_parts)
+    # Step 3: Deduplicate and sum quantities
+    logger.info("Deduplicating and summing quantities")
+    flat_bom = deduplicate_and_sum(leaf_parts)
 
-        logger.info(
-            f"Result: {len(flat_bom)} unique line items, {imp_counter['count']} Internal Fab parts processed, max depth reached: {depth_tracker['max_level']}"
-        )
+    logger.info(
+        f"Result: {len(flat_bom)} unique line items, {imp_counter['count']} Internal Fab parts processed, max depth reached: {depth_tracker['max_level']}"
+    )
 
-        return flat_bom, imp_counter["count"], [], depth_tracker["max_level"]
-
-    except Part.DoesNotExist:
-        logger.error(f"Part {part_id} does not exist")
-        return [], 0, [], 0
-    except Exception:
-        logger.exception(f"Error generating flat BOM for part {part_id}")
-        return [], 0, [], 0
+    return flat_bom, imp_counter["count"], depth_tracker["max_level"]

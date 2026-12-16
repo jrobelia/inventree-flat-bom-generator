@@ -1,3 +1,5 @@
+Home: OpenRespirator (InvenTree dev server).
+
 ## Agent skills
 
 - **Issue tracker:** Track issues/PRDs in GitHub. See `docs/agents/issue-tracker.md`.

@@ -13,3 +13,7 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
 Edit the right-hand column to match whatever vocabulary you actually use.
+
+## Category roles
+
+Category roles are issue types, not labels: `bug` → **Bug**, `enhancement` → **Feature**, and **Task** for work that is neither (docs, upkeep). Tickets and specs get **Feature** unless they fix a bug. Set it with `gh issue edit <n> --type Feature`, or on gh older than 2.94 `gh api -X PATCH repos/{owner}/{repo}/issues/<n> -f type=Feature`.

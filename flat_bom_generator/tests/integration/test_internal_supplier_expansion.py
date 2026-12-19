@@ -50,7 +50,7 @@ class InternalSupplierExpansionTests(InvenTreeTestCase):
     def _flat_bom(self, part=None, **kwargs):
         from flat_bom_generator.bom_traversal import get_flat_bom
 
-        flat_bom, _ifps, _warnings, _depth = get_flat_bom(
+        flat_bom, _ifps, _depth = get_flat_bom(
             (part or self.tla).pk, **kwargs
         )
         return {row['part_id']: row for row in flat_bom}

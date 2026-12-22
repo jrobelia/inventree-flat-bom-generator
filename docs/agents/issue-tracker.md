@@ -18,7 +18,7 @@ Infer the repo from `git remote -v` — `gh` does this automatically when run in
 Parents and blockers are native GitHub links, not text in the body.
 
 - **Sub-issue**: `gh issue create --parent <parent> ...`, or `gh issue edit <child> --parent <parent>`.
-- **Blocking**: `gh issue create --blocked-by <n>,<n> ...`, or `gh issue edit <child> --add-blocked-by <blocker>`. A ticket can start when every blocker is closed.
+- **Blocking**: `gh issue create --blocked-by <n>,<n> ...`, or `gh issue edit <child> --add-blocked-by <blocker>`. A ticket can start when every blocker is closed or in the batch being built.
 - **Open blockers**: `gh api repos/{owner}/{repo}/issues/<n> --jq .issue_dependencies_summary.blocked_by`; 0 means it can start.
 - **Children of a parent**: `gh api repos/{owner}/{repo}/issues/<parent>/sub_issues`.
 - **gh older than 2.94** (no `--parent` or `--blocked-by`): `gh api -X POST repos/{owner}/{repo}/issues/<parent>/sub_issues -F sub_issue_id=<child-id>` and `gh api -X POST repos/{owner}/{repo}/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-id>`. Each id is the issue's database id, `gh api repos/{owner}/{repo}/issues/<n> --jq .id`, not its `#number`.

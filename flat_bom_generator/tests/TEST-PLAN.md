@@ -164,7 +164,7 @@ def test_view_with_valid_part(self):
 from flat_bom_generator.bom_traversal import get_flat_bom
 
 def test_get_flat_bom_with_real_parts(self):
-    result, imp_count, warnings, max_depth = get_flat_bom(self.part.pk)
+    result, imp_count, max_depth = get_flat_bom(self.part.pk)
     self.assertIsInstance(result, list)
     self.assertGreater(len(result), 0)
 ```

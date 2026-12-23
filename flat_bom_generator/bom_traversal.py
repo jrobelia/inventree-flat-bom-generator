@@ -75,7 +75,7 @@ def get_bom_items(part) -> list[dict]:
     and virtual lines are included, so a variant assembly sees its template's
     inherited BOM lines. Each returned line carries its own bom_item pk and
     its defining part so inherited lines keep their identity for substitute
-    resolution and the inherited_from marker.
+    resolution and the inherited_from marker. Read errors propagate to the caller.
 
     Args:
         part: Part model instance
@@ -86,51 +86,46 @@ def get_bom_items(part) -> list[dict]:
     """
     from company.models import SupplierPart
 
-    try:
-        # Join sub_part (categorization) and part (inherited_from check) -
-        # prefetch_related(None) drops upstream's now-redundant prefetches
-        queryset = part.get_bom_items().prefetch_related(None)
-        bom_items = list(queryset.select_related("sub_part", "part"))
+    # Join sub_part (categorization) and part (inherited_from check) -
+    # prefetch_related(None) drops upstream's now-redundant prefetches
+    queryset = part.get_bom_items().prefetch_related(None)
+    bom_items = list(queryset.select_related("sub_part", "part"))
 
-        # Batch-fetch the primary SupplierPart for every sub_part in a single
-        # query (keyed by part id) to avoid an N+1 lookup per BOM line.
-        sub_part_ids = [bi.sub_part.pk for bi in bom_items if bi.sub_part]
-        primary_suppliers = {
-            sp.part_id: sp
-            for sp in SupplierPart.objects.filter(
-                part_id__in=sub_part_ids, primary=True
-            ).select_related("supplier")
+    # Batch-fetch the primary SupplierPart for every sub_part in a single
+    # query (keyed by part id) to avoid an N+1 lookup per BOM line.
+    sub_part_ids = [bi.sub_part.pk for bi in bom_items if bi.sub_part]
+    primary_suppliers = {
+        sp.part_id: sp
+        for sp in SupplierPart.objects.filter(
+            part_id__in=sub_part_ids, primary=True
+        ).select_related("supplier")
+    }
+
+    items = []
+    for bom_item in bom_items:
+        if not bom_item.sub_part:
+            continue
+
+        primary_supplier = primary_suppliers.get(bom_item.sub_part.pk)
+
+        item = {
+            "sub_part": bom_item.sub_part,
+            "sub_part_id": bom_item.sub_part.pk,
+            "bom_item_pk": bom_item.pk,
+            "quantity": float(bom_item.quantity),
+            "piece_count": bom_item.piece_count,
+            "is_consumable": bom_item.is_consumable,
+            "bom_item_part": bom_item.part,
+            "reference": bom_item.reference or "",
+            "note": bom_item.note or "",
+            "optional": bom_item.optional,
+            "inherited": bom_item.inherited,
+            "has_default_supplier": primary_supplier is not None,
+            "primary_supplier": primary_supplier,
         }
+        items.append(item)
 
-        items = []
-        for bom_item in bom_items:
-            if not bom_item.sub_part:
-                continue
-
-            primary_supplier = primary_suppliers.get(bom_item.sub_part.pk)
-
-            item = {
-                "sub_part": bom_item.sub_part,
-                "sub_part_id": bom_item.sub_part.pk,
-                "bom_item_pk": bom_item.pk,
-                "quantity": float(bom_item.quantity),
-                "piece_count": bom_item.piece_count,
-                "is_consumable": bom_item.is_consumable,
-                "bom_item_part": bom_item.part,
-                "reference": bom_item.reference or "",
-                "note": bom_item.note or "",
-                "optional": bom_item.optional,
-                "inherited": bom_item.inherited,
-                "has_default_supplier": primary_supplier is not None,
-                "primary_supplier": primary_supplier,
-            }
-            items.append(item)
-
-        return items
-
-    except Exception as e:  # noqa: BLE001
-        logger.error(f"Could not fetch BOM items for part {part.pk}: {e}")
-        return []
+    return items
 
 
 def traverse_bom(
@@ -645,7 +640,7 @@ def get_flat_bom(
     max_depth: int | None = None,
     expand_purchased_assemblies: bool = False,
     category_mappings: dict[str, int] | None = None,
-) -> tuple:
+) -> tuple[list[dict], int, int]:
     """
     Get flat BOM line items with deduplicated quantities.
 
@@ -653,6 +648,8 @@ def get_flat_bom(
     1. traverse_bom() - Build complete tree with cumulative quantities
     2. get_leaf_parts_only() - Apply the line-item/expansion matrix
     3. deduplicate_and_sum() - Aggregate quantities for duplicate parts
+
+    Lookup and traversal errors propagate instead of returning a partial report.
 
     Args:
         part_id: Part ID to get flat BOM for
@@ -663,51 +660,42 @@ def get_flat_bom(
             (display labels only - does not affect expansion)
 
     Returns:
-        Tuple of (flat_bom_list, total_internal_fab_processed, warnings_list,
-                  max_depth_reached)
+        Tuple of (flat_bom_list, total_internal_fab_processed, max_depth_reached).
     """
     if category_mappings is None:
         category_mappings = {}
     from part.models import Part
 
-    try:
-        # Fetch part with category prefetched
-        part = Part.objects.select_related("category").get(pk=part_id)
+    # Fetch part with category prefetched
+    part = Part.objects.select_related("category").get(pk=part_id)
 
-        # Step 1: Traverse BOM to build tree and count Internal Fab parts
-        logger.info(f"Traversing BOM for part {part_id} ({part.IPN})")
-        imp_counter = {"count": 0}
-        depth_tracker = {"max_level": 0}
-        bom_tree = traverse_bom(
-            part,
-            max_depth=max_depth,
-            category_mappings=category_mappings,
-            imp_counter=imp_counter,
-            depth_tracker=depth_tracker,
-        )
+    # Step 1: Traverse BOM to build tree and count Internal Fab parts
+    logger.info(f"Traversing BOM for part {part_id} ({part.IPN})")
+    imp_counter = {"count": 0}
+    depth_tracker = {"max_level": 0}
+    bom_tree = traverse_bom(
+        part,
+        max_depth=max_depth,
+        category_mappings=category_mappings,
+        imp_counter=imp_counter,
+        depth_tracker=depth_tracker,
+    )
 
-        # Step 2: Apply line-item / expansion matrix
-        logger.info(
-            f"Applying line-item matrix (expand_purchased_assemblies={expand_purchased_assemblies})"
-        )
-        leaf_parts = get_leaf_parts_only(
-            bom_tree, expand_purchased_assemblies=expand_purchased_assemblies
-        )
-        logger.info(f"Found {len(leaf_parts)} line-item instances")
+    # Step 2: Apply line-item / expansion matrix
+    logger.info(
+        f"Applying line-item matrix (expand_purchased_assemblies={expand_purchased_assemblies})"
+    )
+    leaf_parts = get_leaf_parts_only(
+        bom_tree, expand_purchased_assemblies=expand_purchased_assemblies
+    )
+    logger.info(f"Found {len(leaf_parts)} line-item instances")
 
-        # Step 3: Deduplicate and sum quantities
-        logger.info("Deduplicating and summing quantities")
-        flat_bom = deduplicate_and_sum(leaf_parts)
+    # Step 3: Deduplicate and sum quantities
+    logger.info("Deduplicating and summing quantities")
+    flat_bom = deduplicate_and_sum(leaf_parts)
 
-        logger.info(
-            f"Result: {len(flat_bom)} unique line items, {imp_counter['count']} Internal Fab parts processed, max depth reached: {depth_tracker['max_level']}"
-        )
+    logger.info(
+        f"Result: {len(flat_bom)} unique line items, {imp_counter['count']} Internal Fab parts processed, max depth reached: {depth_tracker['max_level']}"
+    )
 
-        return flat_bom, imp_counter["count"], [], depth_tracker["max_level"]
-
-    except Part.DoesNotExist:
-        logger.error(f"Part {part_id} does not exist")
-        return [], 0, [], 0
-    except Exception:
-        logger.exception(f"Error generating flat BOM for part {part_id}")
-        return [], 0, [], 0
+    return flat_bom, imp_counter["count"], depth_tracker["max_level"]

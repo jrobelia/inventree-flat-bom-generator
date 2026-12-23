@@ -83,7 +83,7 @@ class ViewSettingsLoadingTests(InvenTreeTestCase):
         mock_get_plugin.return_value = plugin
 
         # Mock get_flat_bom to return empty BOM
-        mock_get_flat_bom.return_value = ([], 0, [], 0)
+        mock_get_flat_bom.return_value = ([], 0, 0)
 
         # Make request with the query param set
         request = self.factory.get(
@@ -107,7 +107,7 @@ class ViewSettingsLoadingTests(InvenTreeTestCase):
         plugin = FlatBOMGenerator()
         mock_get_plugin.return_value = plugin
 
-        mock_get_flat_bom.return_value = ([], 0, [], 0)
+        mock_get_flat_bom.return_value = ([], 0, 0)
 
         request = self.factory.get(f'/fake-url/{self.test_part.pk}/')
         force_authenticate(request, user=self.user)
@@ -132,7 +132,7 @@ class ViewSettingsLoadingTests(InvenTreeTestCase):
         mock_get_plugin.return_value = plugin
 
         # Mock get_flat_bom to return empty BOM
-        mock_get_flat_bom.return_value = ([], 0, [], 0)
+        mock_get_flat_bom.return_value = ([], 0, 0)
 
         # Make request
         request = self.factory.get(f'/fake-url/{self.test_part.pk}/')
@@ -157,7 +157,7 @@ class ViewSettingsLoadingTests(InvenTreeTestCase):
         plugin = FlatBOMGenerator()
         mock_get_plugin.return_value = plugin
 
-        mock_get_flat_bom.return_value = ([], 0, [], 0)
+        mock_get_flat_bom.return_value = ([], 0, 0)
 
         request = self.factory.get(
             f'/fake-url/{self.test_part.pk}/?include_internal_fab_in_cutlist=true'
@@ -179,7 +179,7 @@ class ViewSettingsLoadingTests(InvenTreeTestCase):
         mock_get_plugin.return_value = None
 
         # Mock get_flat_bom to return empty BOM
-        mock_get_flat_bom.return_value = ([], 0, [], 0)
+        mock_get_flat_bom.return_value = ([], 0, 0)
 
         # Make request
         request = self.factory.get(f'/fake-url/{self.test_part.pk}/')
@@ -205,7 +205,7 @@ class ViewSettingsLoadingTests(InvenTreeTestCase):
         mock_get_plugin.return_value = plugin
 
         # Mock get_flat_bom to return empty BOM
-        mock_get_flat_bom.return_value = ([], 0, [], 0)
+        mock_get_flat_bom.return_value = ([], 0, 0)
 
         # Make request
         request = self.factory.get(f'/fake-url/{self.test_part.pk}/')

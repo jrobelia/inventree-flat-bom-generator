@@ -81,7 +81,7 @@ python -m unittest flat_bom_generator.tests.test_categorization -v
 - `test_warning_generation.py` (7 tests) - Warning aggregation (fixture: `warning_scenarios.yaml`)
 - `test_view_settings_loading.py` (6 tests) - Settings/query-param plumbing
 - `test_bom_traversal_integration.py` (5 tests) - Core function integration
-- `test_circular_references.py` (5 tests) - Circular BOM detection
+- `test_circular_references.py` - Circular BOM detection
 - `test_view_permissions.py` (4 tests) - Role permission dispatch
 - `test_substitute_enrichment.py` (4 tests) - Substitute part enrichment
 - `test_stock_enrichment.py` (2 tests) - Stock field enrichment

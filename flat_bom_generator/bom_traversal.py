@@ -186,7 +186,7 @@ def traverse_bom(
     # If it does, database integrity is compromised.
     if part_id in visited:
         raise CircularBOMError(
-            f"CRITICAL: Circular BOM reference detected for {part.IPN or 'Unknown'} "
+            f"CRITICAL: Circular BOM reference detected for {part.IPN or part.name} "
             f"(Part ID: {part_id}) at level {level}. This should not be possible - "
             f"InvenTree database integrity may be compromised. Please report this issue."
         )

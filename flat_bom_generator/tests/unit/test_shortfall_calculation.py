@@ -3,24 +3,11 @@ Unit tests for shortfall calculation logic.
 
 These tests verify the 4 different shortfall calculation scenarios based on
 the Include Allocations and Include On Order checkboxes.
-⚠️ IMPORTANT: Frontend-Backend Sync Required
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-This test duplicates the shortfall calculation logic from Panel.tsx (lines 881-889).
-The Python implementation must match the TypeScript implementation exactly.
 
-Why duplicate logic?
-- Language barrier: Can't import TypeScript into Python tests
-- Fast testing: Python tests run in milliseconds vs seconds for browser tests
-- Bug protection: Catches drift between frontend and backend expectations
-
-Maintenance Contract:
-- If you modify Panel.tsx shortfall calculation, UPDATE THIS TEST to match
-- If this test fails after Panel.tsx changes, the frontend logic changed
-- Tests act as documentation and verification of UI behavior
-
-Last synced with Panel.tsx: January 9, 2026
-Panel.tsx lines: 881-889 (shortfall column render)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"""
+This file tests its own copy of the formula, not the plugin's code; nothing keeps
+the two matched. The real tests are in
+frontend/src/hooks/useShortfallCalculation.test.ts, and #57 deletes this file.
+"""
 
 import unittest
 

@@ -13,7 +13,7 @@ This document covers **testing strategy, execution, and improvement priorities**
 
 **Related Documents:**
 - [ARCHITECTURE.md](../../docs/reference/ARCHITECTURE.md) - Plugin architecture and API reference
-- [DEPLOYMENT-WORKFLOW.md](../../docs/reference/DEPLOYMENT-WORKFLOW.md) - Deployment checklist
+- [coding-standards.md](../../docs/agents/coding-standards.md) - Verify command and test rules
 - [TEST-WRITING-METHODOLOGY.md](../../docs/archive/TEST-WRITING-METHODOLOGY.md) - Code-first validation case study (archived, non-authoritative)
 - Planned work lives in [GitHub issues](https://github.com/jrobelia/inventree-flat-bom-generator/issues)
 
@@ -602,7 +602,7 @@ class MyFeatureTests(InvenTreeTestCase):
 
 **Plugin Documentation:**
 - [ARCHITECTURE.md](../../docs/reference/ARCHITECTURE.md) - Plugin architecture and API reference
-- [DEPLOYMENT-WORKFLOW.md](../../docs/reference/DEPLOYMENT-WORKFLOW.md) - Deployment checklist
+- [coding-standards.md](../../docs/agents/coding-standards.md) - Verify command and test rules
 - [TEST-WRITING-METHODOLOGY.md](../../docs/archive/TEST-WRITING-METHODOLOGY.md) - Code-first validation (archived, non-authoritative)
 - Planned work lives in [GitHub issues](https://github.com/jrobelia/inventree-flat-bom-generator/issues)
 

@@ -162,8 +162,7 @@ docs/
 ├── agents/                 # Agent conventions (issue tracker, triage labels, domain docs)
 ├── reference/              # Stable operational docs
 │   ├── ARCHITECTURE.md     # This file
-│   ├── ARCHITECTURE-WARNINGS.md   # Warning system implementation patterns
-│   └── DEPLOYMENT-WORKFLOW.md     # Deploy/test checklist
+│   └── ARCHITECTURE-WARNINGS.md   # Warning system implementation patterns
 └── archive/                # Non-authoritative history (committed, see archive/README.md)
     ├── ROADMAP.md
     ├── ARCHITECTURE.md     # Retired living doc superseded by this file
@@ -173,7 +172,7 @@ docs/
 
 imgs/                        # Screenshots for README.md
 tools/                       # Local-only dev utilities (gitignored)
-docs/internal/               # Local-only scratch (gitignored)
+docs/internal/               # Older local-only notes (gitignored); new scratch goes in .scratch/
 ```
 
 ---
@@ -469,7 +468,7 @@ python -m build
 .\scripts\Build-Plugin.ps1 -Plugin FlatBOMGenerator
 ```
 
-See `DEPLOYMENT-WORKFLOW.md` in this directory for the full checklist.
+Deploy steps: the toolkit's `deploy-inventree-plugin` skill.
 
 ### Build Output
 - Frontend: Compiles to `flat_bom_generator/static/Panel.js`

@@ -120,9 +120,12 @@ class BOMReadFailureTests(unittest.TestCase):
     def test_circular_bom_error_names_the_part(self):
         response = self._render_bom(circular=True)
         self.assertEqual(response.status_code, 500)
-        self.assertIn("Failed to generate flat BOM: ", response.data["error"])
-        self.assertIn("Circular BOM reference", response.data["error"])
-        self.assertIn("P1 (Part ID: 1) at level 2", response.data["error"])
+        self.assertEqual(
+            response.data["error"],
+            "Failed to generate flat BOM: Circular BOM reference detected for P1 "
+            "(Part ID: 1) at level 2. This part is inside its own BOM. Remove it from "
+            "the BOM it was added to by mistake, then generate again.",
+        )
 
     def test_circular_bom_error_uses_the_name_of_a_part_without_ipn(self):
         response = self._render_bom(circular=True, root_ipn="")

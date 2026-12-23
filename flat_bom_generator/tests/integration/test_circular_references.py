@@ -66,11 +66,10 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
         
         # Verify error message is clear and actionable
         error_msg = str(context.exception)
-        self.assertIn('CRITICAL', error_msg)
         self.assertIn('Circular BOM reference detected', error_msg)
         self.assertIn('CIRC-A', error_msg)  # Part IPN from fixture
         self.assertIn(str(self.part_a.pk), error_msg)
-        self.assertIn('database integrity may be compromised', error_msg)
+        self.assertIn('Remove it from the BOM', error_msg)  # What to do about it
 
     def test_circular_reference_error_message_structure(self):
         """ValueError message should contain all required information."""
@@ -83,12 +82,11 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
         error_msg = str(context.exception)
         
         # Verify error message contains critical information
-        self.assertIn('CRITICAL', error_msg)
         self.assertIn('Circular BOM reference detected', error_msg)
         self.assertIn('CIRC-A', error_msg)  # Part IPN from fixture
         self.assertIn(str(self.part_a.pk), error_msg)  # Part ID
         self.assertIn('level 3', error_msg)  # Level where circular ref detected
-        self.assertIn('database integrity may be compromised', error_msg)
+        self.assertIn('Remove it from the BOM', error_msg)  # What to do about it
 
     def test_error_nodes_cannot_exist(self):
         """Error nodes no longer exist - circular refs raise ValueError."""

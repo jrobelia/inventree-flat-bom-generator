@@ -66,7 +66,7 @@ class BOMReadFailureTests(unittest.TestCase):
             allocation_count=lambda: 0, get_bom_items=MagicMock(),
         )
 
-    def _render_bom(self, fail_at=None):
+    def _render_bom(self, fail_at=None, circular=False):
         from django.db import DatabaseError
         from flat_bom_generator.views import FlatBOMView
 
@@ -87,6 +87,10 @@ class BOMReadFailureTests(unittest.TestCase):
             line(10, leaf), line(11, child),
         ]
         child.get_bom_items.return_value.prefetch_related.return_value.select_related.return_value = []
+        if circular:
+            child.get_bom_items.return_value.prefetch_related.return_value.select_related.return_value = [
+                line(12, root),
+            ]
         if fail_at is not None:
             {1: root, 3: child}[fail_at].get_bom_items.side_effect = DatabaseError(
                 "backend detail must not be in the response"
@@ -113,6 +117,13 @@ class BOMReadFailureTests(unittest.TestCase):
                 response = self._render_bom(fail_at=part_id)
                 self.assertEqual(response.status_code, 500)
                 self.assertEqual(response.data, {"error": "Failed to generate flat BOM"})
+
+    def test_circular_bom_error_names_the_part(self):
+        response = self._render_bom(circular=True)
+        self.assertEqual(response.status_code, 500)
+        self.assertIn("Failed to generate flat BOM: ", response.data["error"])
+        self.assertIn("Circular BOM reference", response.data["error"])
+        self.assertIn("P1 (Part ID: 1) at level 2", response.data["error"])
 
     def test_successful_read_still_reports_a_genuinely_childless_assembly(self):
         response = self._render_bom()

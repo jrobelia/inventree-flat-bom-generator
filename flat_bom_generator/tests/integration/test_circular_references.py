@@ -28,6 +28,7 @@ import unittest
 import os
 from django.core.management import call_command
 from InvenTree.unit_test import InvenTreeTestCase
+from rest_framework.test import APIRequestFactory, force_authenticate
 from part.models import Part, PartCategory, BomItem
 
 
@@ -38,6 +39,10 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
     def setUpTestData(cls):
         """Load fixture data once for all tests."""
         super().setUpTestData()
+
+        # Grant the 'bom' view permission FlatBOMView requires (role_required='bom')
+        cls.user.groups.add(cls.group)
+        cls.assignRole('bom.view')
 
         # Load fixture (bypasses InvenTree validation!)
         test_dir = os.path.dirname(__file__)  # integration/
@@ -105,6 +110,19 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
 
         with self.assertRaisesRegex(ValueError, "Circular BOM reference detected"):
             get_flat_bom(self.part_a.pk)
+
+    def test_view_error_names_the_circular_part(self):
+        """The user sees which part to fix, not a generic failure."""
+        from flat_bom_generator.views import FlatBOMView
+
+        request = APIRequestFactory().get(f'/fake-url/{self.part_a.pk}/')
+        force_authenticate(request, user=self.user)
+        response = FlatBOMView.as_view()(request, part_id=self.part_a.pk)
+
+        self.assertEqual(response.status_code, 500)
+        self.assertIn('Circular BOM reference', response.data['error'])
+        self.assertIn(self.part_a.IPN, response.data['error'])
+        self.assertIn(f'Part ID: {self.part_a.pk}', response.data['error'])
 
     def test_circular_reference_raises_not_logs(self):
         """Circular reference detection raises ValueError, not just logging."""

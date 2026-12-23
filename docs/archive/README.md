@@ -19,7 +19,7 @@ Current sources of truth:
 | `ARCHITECTURE.md` | #11 | Living architecture guide — current content lives at `docs/reference/ARCHITECTURE.md` |
 | `decisions.md` | #11 | Append-only decision log — DEC-001…009 migrated to `docs/adr/` 0001–0009 |
 | `planning/` | #11 | Future-work proposals (10 docs) — open items migrated to issues #36–#40 (plus reuse of #16/#18) |
-| `DEPLOYMENT-WORKFLOW.md` | #PRNUM | Deploy and test checklist — replaced by the shared workflow and the toolkit's `docs/agents/`; the `Panel.js` rule is in `docs/agents/coding-standards.md` |
+| `DEPLOYMENT-WORKFLOW.md` | #70 | Deploy and test checklist — replaced by the shared workflow and the toolkit's `docs/agents/`; the `Panel.js` rule is in `docs/agents/coding-standards.md` |
 | `TEST-WRITING-METHODOLOGY.md` | `d8d9b99` | Code-first test case study — deliberately archived earlier; still cited as background |
 
 Do not edit files in this directory to "fix" them — the point of the

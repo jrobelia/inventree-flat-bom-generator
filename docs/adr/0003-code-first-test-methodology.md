@@ -1,7 +1,7 @@
 # Code-first test methodology
 
 **Status:** Accepted — migrated from DEC-003 (`docs/decisions.md`, Dec 2025), archived under `docs/archive/decisions.md`.
-**Amended 2026-12-23 (#PRNUM) — see Amendment section.**
+**Amended 2026-12-23 (#70) — see Amendment section.**
 
 **Context:** Early test rewrites assumed how code *should* work. Several
 tests passed but validated fantasy behavior. User caught it: "you are
@@ -17,7 +17,7 @@ current behavior before asserting anything. TDD is better for greenfield
 features. The full case study is preserved at
 `docs/archive/TEST-WRITING-METHODOLOGY.md` (non-authoritative).
 
-## Amendment (ticket #PRNUM)
+## Amendment (ticket #70)
 
 **2026-12-23, Jon's decision:** code-first is no longer the default. New
 behaviour and bug fixes start from a failing test, per

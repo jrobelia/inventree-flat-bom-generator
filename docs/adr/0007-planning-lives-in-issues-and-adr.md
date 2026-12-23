@@ -2,7 +2,7 @@
 
 **Status:** Accepted (issue #11, Nov 2026) — supersedes DEC-007
 (`docs/decisions.md`, Feb 2026), archived under `docs/archive/decisions.md`.
-**Amended 2026-12-23 (#PRNUM) — see Amendment section.**
+**Amended 2026-12-23 (#70) — see Amendment section.**
 
 **Context:** DEC-007 organized `docs/` into `reference/` (how things work),
 `planning/` (future work proposals), and a **gitignored** `archive/`, with
@@ -37,7 +37,7 @@ items are issues, decisions are ADRs, operational facts are reference docs —
 and recreating a living roadmap or monolithic architecture doc under
 another name is a regression, not a simplification.
 
-## Amendment (ticket #PRNUM)
+## Amendment (ticket #70)
 
 **2026-12-23, Jon's decision:** scratch work goes in `.scratch/`
 (gitignored), as in every repo on the shared workflow. `docs/internal/`

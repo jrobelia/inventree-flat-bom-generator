@@ -28,6 +28,7 @@ import unittest
 import os
 from django.core.management import call_command
 from InvenTree.unit_test import InvenTreeTestCase
+from rest_framework.test import APIRequestFactory, force_authenticate
 from part.models import Part, PartCategory, BomItem
 
 
@@ -38,6 +39,10 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
     def setUpTestData(cls):
         """Load fixture data once for all tests."""
         super().setUpTestData()
+
+        # Grant the 'bom' view permission FlatBOMView requires (role_required='bom')
+        cls.user.groups.add(cls.group)
+        cls.assignRole('bom.view')
 
         # Load fixture (bypasses InvenTree validation!)
         test_dir = os.path.dirname(__file__)  # integration/
@@ -61,11 +66,10 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
         
         # Verify error message is clear and actionable
         error_msg = str(context.exception)
-        self.assertIn('CRITICAL', error_msg)
         self.assertIn('Circular BOM reference detected', error_msg)
         self.assertIn('CIRC-A', error_msg)  # Part IPN from fixture
         self.assertIn(str(self.part_a.pk), error_msg)
-        self.assertIn('database integrity may be compromised', error_msg)
+        self.assertIn('Remove it from the BOM', error_msg)  # What to do about it
 
     def test_circular_reference_error_message_structure(self):
         """ValueError message should contain all required information."""
@@ -78,12 +82,11 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
         error_msg = str(context.exception)
         
         # Verify error message contains critical information
-        self.assertIn('CRITICAL', error_msg)
         self.assertIn('Circular BOM reference detected', error_msg)
         self.assertIn('CIRC-A', error_msg)  # Part IPN from fixture
         self.assertIn(str(self.part_a.pk), error_msg)  # Part ID
         self.assertIn('level 3', error_msg)  # Level where circular ref detected
-        self.assertIn('database integrity may be compromised', error_msg)
+        self.assertIn('Remove it from the BOM', error_msg)  # What to do about it
 
     def test_error_nodes_cannot_exist(self):
         """Error nodes no longer exist - circular refs raise ValueError."""
@@ -105,6 +108,19 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
 
         with self.assertRaisesRegex(ValueError, "Circular BOM reference detected"):
             get_flat_bom(self.part_a.pk)
+
+    def test_view_error_names_the_circular_part(self):
+        """The user sees which part to fix, not a generic failure."""
+        from flat_bom_generator.views import FlatBOMView
+
+        request = APIRequestFactory().get(f'/fake-url/{self.part_a.pk}/')
+        force_authenticate(request, user=self.user)
+        response = FlatBOMView.as_view()(request, part_id=self.part_a.pk)
+
+        self.assertEqual(response.status_code, 500)
+        self.assertIn('Circular BOM reference', response.data['error'])
+        self.assertIn(self.part_a.IPN, response.data['error'])
+        self.assertIn(f'Part ID: {self.part_a.pk}', response.data['error'])
 
     def test_circular_reference_raises_not_logs(self):
         """Circular reference detection raises ValueError, not just logging."""

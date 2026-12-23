@@ -12,6 +12,13 @@ logger = logging.getLogger("inventree")
 _UNSET = object()
 
 
+class CircularBOMError(ValueError):
+    """A part appears somewhere below itself in its own BOM.
+
+    The message names the part and is safe to show to the user as is.
+    """
+
+
 def _resolve_unit_registry():
     """Return the best available pint UnitRegistry, or None.
 
@@ -147,7 +154,7 @@ def traverse_bom(
     branches while preventing infinite loops from circular references.
 
     NOTE: InvenTree prevents circular BOMs at database level. The circular
-    check here is a safety mechanism that raises ValueError if triggered.
+    check here is a safety mechanism that raises CircularBOMError if triggered.
 
     Args:
         part: Part model instance
@@ -175,13 +182,12 @@ def traverse_bom(
     part_id = part.pk
 
     # CRITICAL: Prevent infinite loops from circular BOMs
-    # NOTE: InvenTree validates BOMs at database level, so this should never trigger.
-    # If it does, database integrity is compromised.
+    # InvenTree refuses circular BOMs on entry, but imported or legacy data can hold one.
     if part_id in visited:
-        raise ValueError(
-            f"CRITICAL: Circular BOM reference detected for {part.IPN or 'Unknown'} "
-            f"(Part ID: {part_id}) at level {level}. This should not be possible - "
-            f"InvenTree database integrity may be compromised. Please report this issue."
+        raise CircularBOMError(
+            f"Circular BOM reference detected for {part.IPN or part.name} "
+            f"(Part ID: {part_id}) at level {level}. This part is inside its "
+            f"own BOM. Remove it from the BOM it was added to by mistake, then generate again."
         )
 
     # Add to visited for this branch

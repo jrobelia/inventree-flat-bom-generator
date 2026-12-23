@@ -66,11 +66,12 @@ class BOMReadFailureTests(unittest.TestCase):
             allocation_count=lambda: 0, get_bom_items=MagicMock(),
         )
 
-    def _render_bom(self, fail_at=None):
+    def _render_bom(self, fail_at=None, circular=False, root_ipn="P1"):
         from django.db import DatabaseError
         from flat_bom_generator.views import FlatBOMView
 
         root = self._part(1, assembly=True)
+        root.IPN = root_ipn
         leaf = self._part(2, assembly=False)
         child = self._part(3, assembly=True)
 
@@ -86,7 +87,9 @@ class BOMReadFailureTests(unittest.TestCase):
         root.get_bom_items.return_value.prefetch_related.return_value.select_related.return_value = [
             line(10, leaf), line(11, child),
         ]
-        child.get_bom_items.return_value.prefetch_related.return_value.select_related.return_value = []
+        child.get_bom_items.return_value.prefetch_related.return_value.select_related.return_value = (
+            [line(12, root)] if circular else []
+        )
         if fail_at is not None:
             {1: root, 3: child}[fail_at].get_bom_items.side_effect = DatabaseError(
                 "backend detail must not be in the response"
@@ -113,6 +116,20 @@ class BOMReadFailureTests(unittest.TestCase):
                 response = self._render_bom(fail_at=part_id)
                 self.assertEqual(response.status_code, 500)
                 self.assertEqual(response.data, {"error": "Failed to generate flat BOM"})
+
+    def test_circular_bom_error_names_the_part(self):
+        response = self._render_bom(circular=True)
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(
+            response.data["error"],
+            "Failed to generate flat BOM: Circular BOM reference detected for P1 "
+            "(Part ID: 1) at level 2. This part is inside its own BOM. Remove it from "
+            "the BOM it was added to by mistake, then generate again.",
+        )
+
+    def test_circular_bom_error_uses_the_name_of_a_part_without_ipn(self):
+        response = self._render_bom(circular=True, root_ipn="")
+        self.assertIn("Part 1 (Part ID: 1) at level 2", response.data["error"])
 
     def test_successful_read_still_reports_a_genuinely_childless_assembly(self):
         response = self._render_bom()

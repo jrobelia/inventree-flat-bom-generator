@@ -37,7 +37,7 @@ items are issues, decisions are ADRs, operational facts are reference docs —
 and recreating a living roadmap or monolithic architecture doc under
 another name is a regression, not a simplification.
 
-## Amendment (PR #PRNUM)
+## Amendment (ticket #PRNUM)
 
 **2026-12-23, Jon's decision:** scratch work goes in `.scratch/`
 (gitignored), as in every repo on the shared workflow. `docs/internal/`

@@ -18,12 +18,9 @@ class ShortfallCalculationTests(unittest.TestCase):
     def calculate_shortfall(self, total_required, in_stock, allocated, on_order, 
                            include_allocations, include_on_order):
         """
-        Calculate shortfall using the same logic as Panel.tsx (lines 881-889).
+        This file's own copy of the shortfall formula (see the file header).
         
-        ⚠️ CRITICAL: This logic MUST match Panel.tsx exactly.
-        See file header for maintenance contract.
-        
-        Algorithm (matches Panel.tsx):
+        Algorithm:
         1. Start with in_stock value
         2. If include_allocations: subtract allocated
         3. If include_on_order: add on_order

@@ -17,7 +17,7 @@ current behavior before asserting anything. TDD is better for greenfield
 features. The full case study is preserved at
 `docs/archive/TEST-WRITING-METHODOLOGY.md` (non-authoritative).
 
-## Amendment (PR #PRNUM)
+## Amendment (ticket #PRNUM)
 
 **2026-12-23, Jon's decision:** code-first is no longer the default. New
 behaviour and bug fixes start from a failing test, per

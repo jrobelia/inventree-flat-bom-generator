@@ -4,6 +4,8 @@
 > Relocated from `docs/ARCHITECTURE.md` under issue #11 (2026-11-07); that file is archived
 > non-authoritative at `docs/archive/ARCHITECTURE.md`. Planned work lives in GitHub issues;
 > accepted decisions live in `docs/adr/`.
+>
+> **Process sections here are retired** (test and deploy commands, code-first tests, manual checklists, documents to keep in sync): follow `docs/agents/` instead. #51 retires this file.
 
 ## Project Overview
 
@@ -159,7 +161,7 @@ frontend/
 
 docs/
 ├── adr/                    # Accepted decision records (migrated from decisions.md)
-├── agents/                 # Agent conventions (issue tracker, triage labels, domain docs)
+├── agents/                 # Agent conventions
 ├── reference/              # Stable operational docs
 │   ├── ARCHITECTURE.md     # This file
 │   └── ARCHITECTURE-WARNINGS.md   # Warning system implementation patterns

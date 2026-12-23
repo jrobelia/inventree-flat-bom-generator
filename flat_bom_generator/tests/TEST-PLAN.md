@@ -9,6 +9,8 @@
 
 ## Overview
 
+> **Process sections here are retired** (test and deploy commands, code-first tests, manual checklists, documents to keep in sync): follow `docs/agents/` instead.
+
 This document covers **testing strategy, execution, and improvement priorities** for the FlatBOMGenerator plugin.
 
 **Related Documents:**

@@ -167,6 +167,9 @@ PYPI-PUBLISHING-PLAN.md
 # Internal development / planning docs (not for public GitHub)
 docs/internal/
 
+# Working notes, test output and throwaway scripts
+.scratch/
+
 # Temporary test data files
 *.json.bak
 flatbom_response.json

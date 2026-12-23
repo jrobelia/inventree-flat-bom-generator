@@ -1,5 +1,7 @@
 # Deployment & Testing Workflow
 
+> Retired by #70. Building, QA and deploying now follow the shared workflow and the toolkit's `docs/agents/`; the `Panel.js` rule moved to `docs/agents/coding-standards.md`.
+
 **Purpose:** Checklist for deploying code changes safely  
 **Audience:** Human developer + AI agents  
 **Philosophy:** Test each change before stacking more changes

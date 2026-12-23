@@ -4,6 +4,8 @@
 > Relocated from `docs/ARCHITECTURE.md` under issue #11 (2026-11-07); that file is archived
 > non-authoritative at `docs/archive/ARCHITECTURE.md`. Planned work lives in GitHub issues;
 > accepted decisions live in `docs/adr/`.
+>
+> **Process sections here are retired** (test and deploy commands, code-first tests, manual checklists, documents to keep in sync): follow `docs/agents/` instead. #51 retires this file.
 
 ## Project Overview
 
@@ -159,11 +161,10 @@ frontend/
 
 docs/
 ├── adr/                    # Accepted decision records (migrated from decisions.md)
-├── agents/                 # Agent conventions (issue tracker, triage labels, domain docs)
+├── agents/                 # Agent conventions
 ├── reference/              # Stable operational docs
 │   ├── ARCHITECTURE.md     # This file
-│   ├── ARCHITECTURE-WARNINGS.md   # Warning system implementation patterns
-│   └── DEPLOYMENT-WORKFLOW.md     # Deploy/test checklist
+│   └── ARCHITECTURE-WARNINGS.md   # Warning system implementation patterns
 └── archive/                # Non-authoritative history (committed, see archive/README.md)
     ├── ROADMAP.md
     ├── ARCHITECTURE.md     # Retired living doc superseded by this file
@@ -173,7 +174,7 @@ docs/
 
 imgs/                        # Screenshots for README.md
 tools/                       # Local-only dev utilities (gitignored)
-docs/internal/               # Local-only scratch (gitignored)
+docs/internal/               # Older local-only notes (gitignored); new scratch goes in .scratch/
 ```
 
 ---
@@ -469,7 +470,7 @@ python -m build
 .\scripts\Build-Plugin.ps1 -Plugin FlatBOMGenerator
 ```
 
-See `DEPLOYMENT-WORKFLOW.md` in this directory for the full checklist.
+Deploy steps: the toolkit's `deploy-inventree-plugin` skill.
 
 ### Build Output
 - Frontend: Compiles to `flat_bom_generator/static/Panel.js`

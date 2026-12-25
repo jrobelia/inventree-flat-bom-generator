@@ -32,6 +32,8 @@ FlatBOMGenerator = "flat_bom_generator.core:FlatBOMGenerator"
 
 [tool.setuptools.packages.find]
 where = [""]
+namespaces = false
+include = ["flat_bom_generator", "flat_bom_generator.*"]
 exclude = ["*.tests", "*.tests.*", "tests.*", "tests", "tools*"]
 
 [tool.setuptools.dynamic]

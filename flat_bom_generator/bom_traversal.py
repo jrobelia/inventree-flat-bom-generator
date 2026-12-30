@@ -21,7 +21,7 @@ class CircularBOMError(ValueError):
 
 
 def _describe_part(part) -> str:
-    """Name a part in a message: its IPN, or its name when it has none."""
+    """Name a part in a message: its IPN (or name when it has none) and Part ID."""
     return f"{part.IPN or part.name} (Part ID: {part.pk})"
 
 
@@ -291,9 +291,10 @@ def traverse_bom(
                     raise CircularBOMError(
                         f"Circular BOM reference detected for {_describe_part(child_part)} "
                         f"at level {level + 1}. This part is inside its own BOM. "
-                        f"The line to check is in the BOM of "
-                        f"{_describe_part(bom_item['bom_item_part'])}. Remove it if it was "
-                        f"added by mistake, then generate again."
+                        f"The loop closes at a line in the BOM of "
+                        f"{_describe_part(bom_item['bom_item_part'])}. Remove that line if "
+                        f"it was added by mistake, then generate again. If it belongs "
+                        f"there, another BOM in the loop holds the wrong line."
                     )
 
                 # CRITICAL: Pass visited.copy() to allow same part in different branches

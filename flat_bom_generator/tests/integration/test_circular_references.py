@@ -70,7 +70,7 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
         self.assertIn('CIRC-A', error_msg)  # Part IPN from fixture
         self.assertIn(str(self.part_a.pk), error_msg)
         # The BOM whose line closes the loop, where the user can remove it
-        self.assertIn(f'in the BOM of CIRC-C (Part ID: {self.part_c.pk})', error_msg)
+        self.assertIn(f'in the BOM of {self.part_c.IPN} (Part ID: {self.part_c.pk})', error_msg)
 
     def test_circular_reference_error_message_structure(self):
         """ValueError message should contain all required information."""
@@ -88,7 +88,7 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
         self.assertIn(str(self.part_a.pk), error_msg)  # Part ID
         self.assertIn('level 3', error_msg)  # Level where circular ref detected
         # The BOM whose line closes the loop, where the user can remove it
-        self.assertIn(f'in the BOM of CIRC-C (Part ID: {self.part_c.pk})', error_msg)
+        self.assertIn(f'in the BOM of {self.part_c.IPN} (Part ID: {self.part_c.pk})', error_msg)
 
     def test_error_nodes_cannot_exist(self):
         """Error nodes no longer exist - circular refs raise ValueError."""
@@ -112,7 +112,7 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
             get_flat_bom(self.part_a.pk)
 
     def test_view_error_names_the_circular_part(self):
-        """The user sees which part to fix, not a generic failure."""
+        """The user sees the part and the BOM to fix, not a generic failure."""
         from flat_bom_generator.views import FlatBOMView
 
         request = APIRequestFactory().get(f'/fake-url/{self.part_a.pk}/')

@@ -79,7 +79,7 @@ class BOMReadFailureTests(unittest.TestCase):
         def line(pk, part, holder=root):
             return SimpleNamespace(
                 pk=pk, sub_part=part, part=holder, quantity=2, piece_count=1,
-                is_consumable=False, reference="", note="", optional=False, inherited=False,
+                is_consumable=False, reference="", note="", optional=False, inherited=holder is template,
             )
 
         manager = MagicMock()
@@ -124,9 +124,10 @@ class BOMReadFailureTests(unittest.TestCase):
         self.assertEqual(
             response.data["error"],
             "Failed to generate flat BOM: Circular BOM reference detected for P1 "
-            "(Part ID: 1) at level 2. This part is inside its own BOM. The line to "
-            "check is in the BOM of P3 (Part ID: 3). Remove it if it was added by "
-            "mistake, then generate again.",
+            "(Part ID: 1) at level 2. This part is inside its own BOM. The loop closes "
+            "at a line in the BOM of P3 (Part ID: 3). Remove that line if it was added by "
+            "mistake, then generate again. If it belongs there, another BOM in the loop "
+            "holds the wrong line.",
         )
 
     def test_circular_bom_error_names_the_template_that_holds_an_inherited_line(self):

@@ -66,8 +66,7 @@ class GetCategoryMappingsTests(InvenTreeTestCase):
             "COMMERCIAL_CATEGORY": None,
         })
         result = get_category_mappings(plugin)
-        self.assertIn("fabrication", result)
-        self.assertEqual(result["fabrication"], [self.coml_parent.pk])
+        self.assertEqual(result, {"fabrication": [self.coml_parent.pk]})
 
     def test_get_category_with_descendants(self):
         """Test retrieving category includes all descendants."""
@@ -105,7 +104,9 @@ class GetCategoryMappingsTests(InvenTreeTestCase):
             "FABRICATION_CATEGORY": invalid_id,
             "COMMERCIAL_CATEGORY": self.coml_parent.pk,
         })
-        result = get_category_mappings(plugin)
+        with self.assertLogs("inventree", level="WARNING") as logs:
+            result = get_category_mappings(plugin)
+        self.assertIn(f"Category ID {invalid_id}", "\n".join(logs.output))
         # Should skip fabrication (invalid) and only include commercial
         self.assertNotIn("fabrication", result)
         self.assertIn("commercial", result)
@@ -127,7 +128,9 @@ class GetCategoryMappingsTests(InvenTreeTestCase):
             "FABRICATION_CATEGORY": "not_a_number",
             "COMMERCIAL_CATEGORY": self.coml_parent.pk,
         })
-        result = get_category_mappings(plugin)
+        with self.assertLogs("inventree", level="WARNING") as logs:
+            result = get_category_mappings(plugin)
+        self.assertIn("invalid string value: 'not_a_number'", "\n".join(logs.output))
         # Should skip fabrication (invalid string)
         self.assertNotIn("fabrication", result)
         self.assertIn("commercial", result)
@@ -144,12 +147,13 @@ class GetCategoryMappingsTests(InvenTreeTestCase):
 
     def test_get_category_with_empty_settings(self):
         """Test with no categories configured."""
-        plugin = MockPlugin({
-            "FABRICATION_CATEGORY": None,
-            "COMMERCIAL_CATEGORY": None,
-        })
-        result = get_category_mappings(plugin)
-        self.assertEqual(result, {})
+        for unset in (None, ""):
+            with self.subTest(unset=unset):
+                plugin = MockPlugin({
+                    "FABRICATION_CATEGORY": unset,
+                    "COMMERCIAL_CATEGORY": unset,
+                })
+                self.assertEqual(get_category_mappings(plugin), {})
 
     def test_get_category_with_none_plugin(self):
         """Test with None plugin (test environment)."""

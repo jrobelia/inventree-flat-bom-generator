@@ -73,38 +73,6 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
         # The BOM whose line closes the loop, where the user can remove it
         self.assertIn(f'in the BOM of {self.part_c.IPN} (Part ID: {self.part_c.pk})', error_msg)
 
-    def test_circular_reference_error_message_structure(self):
-        """ValueError message should contain all required information."""
-        from flat_bom_generator.bom_traversal import traverse_bom
-
-        # Should raise ValueError with detailed message
-        with self.assertRaises(ValueError) as context:
-            traverse_bom(self.part_a)
-        
-        error_msg = str(context.exception)
-        
-        # Verify error message contains critical information
-        self.assertIn('Circular BOM reference detected', error_msg)
-        self.assertIn('CIRC-A', error_msg)  # Part IPN from fixture
-        self.assertIn(str(self.part_a.pk), error_msg)  # Part ID
-        self.assertIn('level 3', error_msg)  # Level where circular ref detected
-        # The BOM whose line closes the loop, where the user can remove it
-        self.assertIn(f'in the BOM of {self.part_c.IPN} (Part ID: {self.part_c.pk})', error_msg)
-
-    def test_error_nodes_cannot_exist(self):
-        """Error nodes no longer exist - circular refs raise ValueError."""
-        from flat_bom_generator.bom_traversal import traverse_bom
-
-        # This test documents behavior change from error dict to exception
-        # Error nodes can no longer exist in BOM tree because traverse_bom
-        # raises ValueError immediately when circular reference detected
-        
-        with self.assertRaises(ValueError) as context:
-            traverse_bom(self.part_a)
-        
-        # Verify it's a circular reference error
-        self.assertIn('Circular BOM reference', str(context.exception))
-
     def test_get_flat_bom_propagates_circular_reference(self):
         """A traversal failure must not be returned as a successful empty report."""
         from flat_bom_generator.bom_traversal import get_flat_bom
@@ -128,28 +96,3 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
             f'in the BOM of {self.part_c.IPN} (Part ID: {self.part_c.pk})',
             response.data['error'],
         )
-
-    def test_circular_reference_raises_not_logs(self):
-        """Circular reference detection raises ValueError, not just logging."""
-        from flat_bom_generator.bom_traversal import traverse_bom
-        import logging
-        from io import StringIO
-
-        # Capture log output
-        log_stream = StringIO()
-        handler = logging.StreamHandler(log_stream)
-        handler.setLevel(logging.ERROR)
-        logger = logging.getLogger('inventree')
-        logger.addHandler(handler)
-
-        try:
-            # Should raise ValueError (fail-loud, not silent logging)
-            with self.assertRaises(ValueError) as context:
-                traverse_bom(self.part_a)
-            
-            # Verify it's the circular reference error
-            self.assertIn('Circular BOM reference', str(context.exception))
-            
-
-        finally:
-            logger.removeHandler(handler)

@@ -559,7 +559,7 @@ The authoritative test inventory and strategy is `flat_bom_generator/tests/TEST-
 
 ## Version Information
 
-- **InvenTree**: Requires 1.6.0+ (MIN_VERSION floor, no upper bound)
+- **InvenTree**: Requires 1.7.3+ (MIN_VERSION floor, no upper bound)
 - **React**: 19.x
 - **Mantine**: 9.x
 - **DataTable**: mantine-datatable 9.2.2

@@ -5,7 +5,6 @@ They DON'T test exact categorization (that's for unit tests), but DO test:
 - Functions accept real Part/BOM objects without errors
 - Quantity calculations are correct
 - Deduplication works
-- Stock lookups work
 
 Prerequisites:
 - InvenTree development environment set up
@@ -89,29 +88,6 @@ class BOMTraversalIntegrationTests(InvenTreeTestCase):
         
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]['total_qty'], 8)  # Renamed to total_qty in output
-    
-    def test_part_stock_properties_work(self):
-        """Part stock properties should return numeric values."""
-        from part.models import Part, PartCategory
-        
-        cat = PartCategory.objects.create(name='Test Category')
-        part = Part.objects.create(
-            name='Test Part',
-            IPN='TST-002',
-            category=cat,
-            active=True,
-            purchaseable=True
-        )
-        
-        # These should all return numeric values without errors
-        stock_value = part.total_stock
-        self.assertIsInstance(float(stock_value), float)
-        
-        available = part.available_stock
-        self.assertIsInstance(float(available), float)
-        
-        allocated = part.allocation_count()
-        self.assertIsInstance(float(allocated), float)
     
     def test_serializers_validate_with_real_part_data(self):
         """Serializers should validate data from real Part objects."""

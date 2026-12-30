@@ -104,7 +104,7 @@ class BOMReadFailureTests(unittest.TestCase):
             "company.models": SimpleNamespace(
                 SupplierPart=SimpleNamespace(objects=supplier_manager)
             ),
-            "plugin.registry": SimpleNamespace(
+            "plugin": SimpleNamespace(
                 registry=SimpleNamespace(get_plugin=lambda _key: None)
             ),
         }

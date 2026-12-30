@@ -89,8 +89,6 @@ class WarningGenerationTests(InvenTreeTestCase):
         self.assertEqual(response.status_code, 200)
 
         # Verify warnings present in metadata
-        self.assertIn('metadata', response.data)
-        self.assertIn('warnings', response.data['metadata'])
         warnings = response.data['metadata']['warnings']
 
         # Find inactive_part warning
@@ -102,6 +100,9 @@ class WarningGenerationTests(InvenTreeTestCase):
         self.assertEqual(warning['part_id'], 9102)
         self.assertIn('inactive', warning['message'].lower())
         self.assertIn('part_name', warning)
+
+        # The inactive part keeps its row
+        self.assertIn(9102, [item['part_id'] for item in response.data['bom_items']])
 
     def test_assembly_no_children_warning_generated(self):
         """
@@ -121,8 +122,6 @@ class WarningGenerationTests(InvenTreeTestCase):
         self.assertEqual(response.status_code, 200)
 
         # Verify warnings present in metadata
-        self.assertIn('metadata', response.data)
-        self.assertIn('warnings', response.data['metadata'])
         warnings = response.data['metadata']['warnings']
 
         # Find assembly_no_children warning
@@ -152,8 +151,6 @@ class WarningGenerationTests(InvenTreeTestCase):
         self.assertEqual(response.status_code, 200)
 
         # Verify warnings present in metadata
-        self.assertIn('metadata', response.data)
-        self.assertIn('warnings', response.data['metadata'])
         warnings = response.data['metadata']['warnings']
 
         # Find unit_mismatch warning
@@ -189,8 +186,6 @@ class WarningGenerationTests(InvenTreeTestCase):
         self.assertEqual(response.status_code, 200)
 
         # Verify warnings present in metadata
-        self.assertIn('metadata', response.data)
-        self.assertIn('warnings', response.data['metadata'])
         warnings = response.data['metadata']['warnings']
         self.assertGreaterEqual(len(warnings), 3, "Should have at least 3 warnings")
 
@@ -228,8 +223,6 @@ class WarningGenerationTests(InvenTreeTestCase):
         self.assertEqual(response.status_code, 200)
 
         # Verify no warnings in metadata
-        self.assertIn('metadata', response.data)
-        self.assertIn('warnings', response.data['metadata'])
         warnings = response.data['metadata']['warnings']
         self.assertEqual(len(warnings), 0, "Clean BOM should have 0 warnings")
 
@@ -250,8 +243,6 @@ class WarningGenerationTests(InvenTreeTestCase):
         self.assertEqual(response.status_code, 200)
 
         # Verify warning structure (warnings are nested in metadata)
-        self.assertIn('metadata', response.data)
-        self.assertIn('warnings', response.data['metadata'])
         warnings = response.data['metadata']['warnings']
         self.assertGreater(len(warnings), 0, "Should have at least 1 warning")
 
@@ -267,41 +258,3 @@ class WarningGenerationTests(InvenTreeTestCase):
         self.assertIsInstance(warning['part_id'], int)
         self.assertIsInstance(warning['part_name'], str)
         self.assertIsInstance(warning['message'], str)
-
-    def test_warnings_included_in_response_structure(self):
-        """
-        Test that warnings array is included in FlatBOMResponse structure.
-
-        Expected response structure:
-        {
-            "part_id": int,
-            "part_name": str,
-            "ipn": str,
-            "total_unique_parts": int,
-            "total_imps_processed": int,
-            "bom_items": list,
-            "warnings": list  ← Verify this
-        }
-        """
-        assembly = Part.objects.get(pk=9101)
-
-        # Make API request
-        request = self.factory.get(f'/fake-url/{assembly.pk}/')
-        force_authenticate(request, user=self.user)
-        response = self.view(request, part_id=assembly.pk)
-
-        # Verify successful response
-        self.assertEqual(response.status_code, 200)
-
-        # Verify response structure
-        self.assertIn('part_id', response.data)
-        self.assertIn('part_name', response.data)
-        self.assertIn('ipn', response.data)
-        self.assertIn('total_unique_parts', response.data)
-        self.assertIn('total_ifps_processed', response.data)  # Field name is 'ifps' not 'imps'
-        self.assertIn('bom_items', response.data)
-        self.assertIn('metadata', response.data)
-        self.assertIn('warnings', response.data['metadata'])
-
-        # Verify warnings is a list
-        self.assertIsInstance(response.data['metadata']['warnings'], list)

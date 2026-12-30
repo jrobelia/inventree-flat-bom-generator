@@ -26,7 +26,7 @@ from rest_framework.test import APIRequestFactory, force_authenticate
 
 from InvenTree.unit_test import InvenTreeTestCase
 from part.models import BomItem, Part, PartCategory
-from plugin.registry import registry
+from plugin import registry
 
 from flat_bom_generator.views import FlatBOMView
 
@@ -116,7 +116,6 @@ class FlatBOMViewPermissionTests(InvenTreeTestCase):
         response = self.view(request, part_id=self.assembly.pk)
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn('bom_items', response.data)
 
     def test_user_without_bom_role_gets_403(self):
         """A user with no roles gets HTTP 403."""

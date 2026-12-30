@@ -50,7 +50,7 @@ jobs:
         run: |
           runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yaml/runs"
           passed=$(gh api "$runs?head_sha=$(git rev-parse HEAD)&status=success" --jq .total_count)
-          [ "$passed" -gt 0 ] || { echo "::error::CI has not passed on this commit. If it is still running, re-run this job when it is green."; exit 1; }
+          [ "$passed" -gt 0 ] || { echo "::error::CI has not passed on this commit. If it is still running, re-run this job when it is green; if it was cancelled, re-run CI first."; exit 1; }
 
       - name: Read the InvenTree versions from the README
         id: readme
@@ -120,20 +120,23 @@ jobs:
           if not entry_points.has_section('inventree_plugins'):
               sys.exit('::error::The wheel has no inventree_plugins entry point')
 
-          # setuptools drops data files (screens, templates) without an error
-          # when MANIFEST.in misses them.
+          # setuptools drops files without an error: screens and templates that
+          # MANIFEST.in misses, subfolders without an __init__.py.
           for _, target in entry_points.items('inventree_plugins'):
-              package = target.split('.')[0]
+              module = target.split(':')[0].replace('.', '/')
+              if not {f'{module}.py', f'{module}/__init__.py'} & names:
+                  sys.exit(f'::error::The entry point {target} is not in the wheel')
+              package = module.split('/')[0]
               missing = [
                   path.as_posix()
                   for path in pathlib.Path(package).rglob('*')
                   if path.is_file()
-                  and path.suffix not in {'.py', '.pyc', '.md'}
+                  and path.suffix not in {'.pyc', '.md'}
                   and path.name != '.gitignore'
                   and 'tests' not in path.parts
                   and path.as_posix() not in names
               ]
-              if missing or f'{package}/__init__.py' not in names:
+              if missing:
                   sys.exit(f'::error::The wheel is missing files of {package}: {missing}')
           print(f'OK: {wheels[0]}')
           PY

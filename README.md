@@ -1,6 +1,6 @@
 # Flat BOM Generator for InvenTree
 
-**Version:** 0.12.0 | **InvenTree:** 1.6.0+
+**Version:** 0.12.0 | **InvenTree:** see [Compatibility](#compatibility)
 
 > Personal project to create a flattened BOM viewer for large assemblies in InvenTree. Currently stable after a refactor to improve code quality. Feedback and bug reports welcome!
 
@@ -67,6 +67,14 @@ When planning a build, you typically need to answer: "How many of X Y or Z parts
 - Filters and deduplicates results
 
 Consider using the optional `max_depth` parameter for very deep BOMs to limit traversal depth if appropriate.
+
+## Compatibility
+
+Each release's install file (a wheel) is on the [releases page](../../releases).
+
+| Version | InvenTree |
+| --- | --- |
+| 0.12.0 | 1.6.0 to 1.7.x |
 
 ## Installation
 

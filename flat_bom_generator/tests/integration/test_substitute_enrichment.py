@@ -82,7 +82,7 @@ class SubstituteEnrichmentTests(InvenTreeTestCase):
         self.factory = APIRequestFactory()
         self.view = FlatBOMView.as_view()
 
-    @patch('plugin.registry.registry')
+    @patch('plugin.registry')
     def test_substitutes_included_when_setting_enabled(self, mock_registry):
         """Test substitutes appear in API response when SHOW_SUBSTITUTE_PARTS=True."""
         # Create mock plugin with setting enabled
@@ -144,7 +144,7 @@ class SubstituteEnrichmentTests(InvenTreeTestCase):
         self.assertEqual(sub1_data['part_name'], 'Resistor 10k - Alt1')
         self.assertEqual(sub1_data['ipn'], 'R-10K-ALT1')
 
-    @patch('plugin.registry.registry')
+    @patch('plugin.registry')
     def test_substitutes_excluded_when_setting_disabled(self, mock_registry):
         """Test substitutes NOT in response when SHOW_SUBSTITUTE_PARTS=False."""
         # Create mock plugin with setting disabled
@@ -180,7 +180,7 @@ class SubstituteEnrichmentTests(InvenTreeTestCase):
         self.assertFalse(has_subs)
         self.assertIsNone(sub_parts)
 
-    @patch('plugin.registry.registry')
+    @patch('plugin.registry')
     def test_substitute_stock_data_correct(self, mock_registry):
         """Test substitute stock values match Part model calculations."""
         # Create mock plugin with setting enabled
@@ -222,7 +222,7 @@ class SubstituteEnrichmentTests(InvenTreeTestCase):
         self.assertEqual(sub2_data['in_stock'], 25.0, "Substitute2 in_stock incorrect")
         self.assertEqual(sub2_data['available'], 25.0, "Substitute2 available incorrect (no allocations)")
 
-    @patch('plugin.registry.registry')
+    @patch('plugin.registry')
     def test_part_without_substitutes_has_null_substitute_parts(self, mock_registry):
         """Test parts with no substitutes have has_substitutes=False and substitute_parts=None."""
         # Get category from fixture

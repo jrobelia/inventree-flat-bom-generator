@@ -22,7 +22,7 @@ class FlatBOMGenerator(SettingsMixin, UrlsMixin, UserInterfaceMixin, InvenTreePl
     LICENSE = "MIT"
 
     # Optionally specify supported InvenTree versions
-    MIN_VERSION = "1.6.0"
+    MIN_VERSION = "1.7.3"
     # MAX_VERSION = '2.0.0'
 
     # Plugin settings (from SettingsMixin)

@@ -26,7 +26,7 @@ from rest_framework.test import APIRequestFactory, force_authenticate
 
 from InvenTree.unit_test import InvenTreeTestCase
 from part.models import BomItem, Part, PartCategory
-from plugin.registry import registry
+from plugin import registry
 
 from flat_bom_generator.views import FlatBOMView
 

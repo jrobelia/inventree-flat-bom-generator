@@ -42,7 +42,7 @@ from InvenTree.unit_test import InvenTreeTestCase
 from part.models import Part, PartCategory, BomItem
 from stock.models import StockItem
 from rest_framework import status
-from plugin.registry import registry
+from plugin import registry
 
 from flat_bom_generator.views import FlatBOMView
 

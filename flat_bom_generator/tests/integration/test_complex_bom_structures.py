@@ -28,7 +28,7 @@ import unittest
 from django.core.management import call_command
 from InvenTree.unit_test import InvenTreeTestCase
 from part.models import Part
-from plugin.registry import registry
+from plugin import registry
 
 from flat_bom_generator.bom_traversal import get_flat_bom
 

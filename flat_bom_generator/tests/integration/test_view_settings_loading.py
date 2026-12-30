@@ -25,6 +25,7 @@ from unittest.mock import patch
 from rest_framework.test import APIRequestFactory, force_authenticate
 from InvenTree.unit_test import InvenTreeTestCase
 from part.models import Part, PartCategory
+from plugin import registry
 
 from flat_bom_generator.core import FlatBOMGenerator
 from flat_bom_generator.views import FlatBOMView
@@ -76,7 +77,7 @@ class ViewSettingsLoadingTests(InvenTreeTestCase):
         self.view = FlatBOMView.as_view()
 
     @patch('flat_bom_generator.views.get_flat_bom')
-    @patch('plugin.registry.registry.get_plugin')
+    @patch.object(registry, 'get_plugin')
     def test_view_loads_expand_purchased_assemblies_query_param(self, mock_get_plugin, mock_get_flat_bom):
         """expand_purchased_assemblies comes from the query param."""
         plugin = FlatBOMGenerator()
@@ -101,7 +102,7 @@ class ViewSettingsLoadingTests(InvenTreeTestCase):
         self.assertEqual(call_kwargs['expand_purchased_assemblies'], True)
 
     @patch('flat_bom_generator.views.get_flat_bom')
-    @patch('plugin.registry.registry.get_plugin')
+    @patch.object(registry, 'get_plugin')
     def test_view_passes_no_supplier_settings(self, mock_get_plugin, mock_get_flat_bom):
         """Internal suppliers come from Company.is_internal - no settings kwargs."""
         plugin = FlatBOMGenerator()
@@ -123,7 +124,7 @@ class ViewSettingsLoadingTests(InvenTreeTestCase):
         self.assertNotIn('bom_item_notes', call_kwargs)
 
     @patch('flat_bom_generator.views.get_flat_bom')
-    @patch('plugin.registry.registry.get_plugin')
+    @patch.object(registry, 'get_plugin')
     def test_view_loads_category_mappings(self, mock_get_plugin, mock_get_flat_bom):
         """View should load category settings via get_category_mappings."""
         # Create plugin with setting configured
@@ -151,7 +152,7 @@ class ViewSettingsLoadingTests(InvenTreeTestCase):
             self.assertIn(self.test_cat.pk, call_kwargs['category_mappings']['fabrication'])
 
     @patch('flat_bom_generator.views.get_flat_bom')
-    @patch('plugin.registry.registry.get_plugin')
+    @patch.object(registry, 'get_plugin')
     def test_view_ignores_retired_ifab_cuts_param(self, mock_get_plugin, mock_get_flat_bom):
         """The retired include_internal_fab_in_cutlist param reaches nothing."""
         plugin = FlatBOMGenerator()
@@ -172,7 +173,7 @@ class ViewSettingsLoadingTests(InvenTreeTestCase):
         self.assertNotIn('enable_ifab_cuts', call_kwargs)
 
     @patch('flat_bom_generator.views.get_flat_bom')
-    @patch('plugin.registry.registry.get_plugin')
+    @patch.object(registry, 'get_plugin')
     def test_view_defaults_when_plugin_not_found(self, mock_get_plugin, mock_get_flat_bom):
         """View should use defaults when plugin is not in registry."""
         # Mock registry to return None (plugin not found)
@@ -197,7 +198,7 @@ class ViewSettingsLoadingTests(InvenTreeTestCase):
         self.assertNotIn('enable_ifab_cuts', call_kwargs)
 
     @patch('flat_bom_generator.views.get_flat_bom')
-    @patch('plugin.registry.registry.get_plugin')
+    @patch.object(registry, 'get_plugin')
     def test_view_passes_all_settings_to_get_flat_bom(self, mock_get_plugin, mock_get_flat_bom):
         """View should pass all loaded settings to get_flat_bom function."""
         # Create plugin (settings not critical for this test)

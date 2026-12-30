@@ -132,7 +132,7 @@ class FlatBOMView(APIView):
             List of unique leaf parts with total quantities and display metadata
         """
         from part.models import Part
-        from plugin.registry import registry
+        from plugin import registry
 
         # Get query parameters with hardcoded defaults (v0.11.0+)
         # These settings moved from plugin admin to frontend UI

@@ -1,0 +1,174 @@
+# Release: turn a version tag into a GitHub release that Deploy-Plugin.ps1 can
+# install. The steps for cutting one are in the InvenTree Plugin AI Toolkit's
+# docs/agents/deploy.md, "Cutting a release".
+#
+# This file is the same in every plugin and names none of them. Change it in
+# the toolkit (plugin-templates/.github/workflows/release.yaml), then copy it.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Builds with a read-only token: npm and pip run other people's code here.
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # To see whether CI passed.
+      actions: read
+    outputs:
+      works_with: ${{ steps.readme.outputs.works_with }}
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # For "is it on main", and for versions derived from git tags.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Tag $TAG is not vX.Y.Z"; exit 1; }
+          git merge-base --is-ancestor HEAD origin/main || { echo "::error::$TAG is not on main"; exit 1; }
+
+      # CI holds the plugin's own lint and tests, so they are not repeated here.
+      - name: Check that CI passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yaml/runs"
+          passed=$(gh api "$runs?head_sha=$(git rev-parse HEAD)&status=success" --jq .total_count)
+          [ "$passed" -gt 0 ] || { echo "::error::CI has not passed on this commit. If it is still running, re-run this job when it is green; if it was cancelled, re-run CI first."; exit 1; }
+
+      - name: Read the InvenTree versions from the README
+        id: readme
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+
+          version = os.environ['TAG'].removeprefix('v')
+          row = re.compile(rf'^\|\s*v?{re.escape(version)}\s*\|\s*([0-9][^|]*?)\s*\|', re.M)
+          with open('README.md', encoding='utf-8') as f:
+              match = row.search(f.read())
+          if not match:
+              sys.exit(
+                  f'::error::README.md has no compatibility row for {version}, '
+                  f'such as "| {version} | 1.7.3 to 1.8.x |"'
+              )
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+              f.write(f'works_with={match[1]}\n')
+          print(f'{version} works with InvenTree {match[1]}')
+          PY
+
+      - name: Set up Node
+        if: hashFiles('frontend/package.json') != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build the screens
+        if: hashFiles('frontend/package.json') != ''
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build the wheel
+        run: |
+          pip install build
+          python -m build --wheel
+
+      - name: Check the wheel
+        run: |
+          python - <<'PY'
+          import configparser, glob, os, pathlib, sys, zipfile
+
+          wheels = glob.glob('dist/*.whl')
+          if len(wheels) != 1:
+              sys.exit(f'::error::Expected one wheel, got {wheels}')
+          version = os.path.basename(wheels[0]).split('-')[1]
+          if f'v{version}' != os.environ['TAG']:
+              sys.exit(f'::error::The wheel is version {version}, the tag is {os.environ["TAG"]}')
+
+          wheel = zipfile.ZipFile(wheels[0])
+          names = set(wheel.namelist())
+
+          # The entry point is how InvenTree finds the plugin.
+          entry_points = configparser.ConfigParser(delimiters='=')
+          for name in names:
+              if name.endswith('.dist-info/entry_points.txt'):
+                  entry_points.read_string(wheel.read(name).decode())
+          if not entry_points.has_section('inventree_plugins'):
+              sys.exit('::error::The wheel has no inventree_plugins entry point')
+
+          # setuptools drops files without an error: screens and templates that
+          # MANIFEST.in misses, subfolders without an __init__.py.
+          for _, target in entry_points.items('inventree_plugins'):
+              module = target.split(':')[0].replace('.', '/')
+              if not {f'{module}.py', f'{module}/__init__.py'} & names:
+                  sys.exit(f'::error::The entry point {target} is not in the wheel')
+              package = module.split('/')[0]
+              missing = [
+                  path.as_posix()
+                  for path in pathlib.Path(package).rglob('*')
+                  if path.is_file()
+                  and path.suffix not in {'.pyc', '.md'}
+                  and path.name != '.gitignore'
+                  and 'tests' not in path.parts
+                  and path.as_posix() not in names
+              ]
+              if missing:
+                  sys.exit(f'::error::The wheel is missing files of {package}: {missing}')
+          print(f'OK: {wheels[0]}')
+          PY
+          cd dist && sha256sum *.whl | tee SHA256SUMS
+
+      - name: Hand the wheel to the publish job
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch the wheel
+        uses: actions/download-artifact@v8
+        with:
+          name: release-dist
+          path: dist/
+
+      # Fails when the release exists: a published wheel is never replaced.
+      - name: Publish the release
+        env:
+          TAG: ${{ github.ref_name }}
+          WORKS_WITH: ${{ needs.build.outputs.works_with }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS)
+          gh release create "$TAG" dist/*.whl dist/SHA256SUMS --verify-tag \
+            --title "$TAG" --notes "Works with InvenTree $WORKS_WITH." --generate-notes

@@ -1,7 +1,5 @@
 # Flat BOM Generator for InvenTree
 
-**Version:** 0.12.0 | **InvenTree:** 1.6.0+
-
 > Personal project to create a flattened BOM viewer for large assemblies in InvenTree. Currently stable after a refactor to improve code quality. Feedback and bug reports welcome!
 
 InvenTree plugin that flattens nested bill of materials into a temporary single-level view of purchaseable components with automatic quantity aggregation. **The plugin is accessed via a "Flat BOM" panel on the part detail page of any assembly.**
@@ -68,15 +66,19 @@ When planning a build, you typically need to answer: "How many of X Y or Z parts
 
 Consider using the optional `max_depth` parameter for very deep BOMs to limit traversal depth if appropriate.
 
+## Compatibility
+
+Each release's install file (a wheel) is on the [releases page](../../releases).
+
+| Version | InvenTree |
+| --- | --- |
+| 0.12.0 | 1.6.0 to 1.7.x |
+
 ## Installation
 
-### Install from GitHub
+### Install from a release
 
-Add the following line to your InvenTree `plugins.txt` file (or install directly via pip):
-
-```bash
-git+https://github.com/jrobelia/inventree-flat-bom-generator.git
-```
+Download the wheel from the [releases page](../../releases) and install it into InvenTree's Python environment with `pip install`, or point a line of your InvenTree `plugins.txt` file at it.
 
 Then restart InvenTree and enable the plugin:
 

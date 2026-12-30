@@ -131,7 +131,6 @@ class StockEnrichmentErrorHandlingTests(InvenTreeTestCase):
 
         # Verify response includes the original item (without enrichment)
         response_data = response.data
-        self.assertIn('bom_items', response_data)
         self.assertEqual(len(response_data['bom_items']), 1)
 
         # Verify item data is present (original data from get_flat_bom)

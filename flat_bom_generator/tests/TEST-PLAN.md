@@ -1,7 +1,7 @@
 # FlatBOMGenerator - Test Plan
 
 **Last Updated**: November 11, 2026  
-**Test Count**: 346 backend tests (181 unit + 165 integration); frontend Vitest + Playwright run in the suite  
+**Test Count**: see the suite's output; frontend Vitest + Playwright run in the suite  
 **Test Quality**: Grade B+ (85% Grade A tests, 92% estimated coverage)  
 **Status**: All priorities complete, all critical gaps closed
 
@@ -41,15 +41,14 @@ This document covers **testing strategy, execution, and improvement priorities**
 **Location:** `flat_bom_generator/tests/*.py`  
 **Purpose:** Test individual functions in isolation, no database required
 
-**Files:** (181 tests total)
+**Files:**
 - `test_categorization.py` (32 tests) - Display-label classification (labels only, never expansion)
 - `test_serializers.py` (57 tests) - DRF serializer validation
 - `test_views.py` (14 tests) - View structure and helper functions
 - `test_cut_list.py` (21 tests) - Cut-list aggregation (piece_count x multiplier, length-unit dimensionality)
 - `test_merged_row_scalars.py` (9 tests) - Merged-row per-line scalars: piece_count normalizes to 1, inherited_from nulls on disagreement (ruling R-025 as amended)
-- `test_assembly_no_children.py` (27 tests) - Expansion matrix + warning flag logic
+- `test_assembly_no_children.py` - Expansion matrix + warning flag logic
 - `test_shortfall_calculation.py` (13 tests) - Frontend calculations
-- `test_max_depth_warnings.py` (8 tests) - Flag prioritization
 
 **Characteristics:**
 - Fast execution (< 1 second total)
@@ -69,21 +68,20 @@ python -m unittest flat_bom_generator.tests.test_categorization -v
 **Location:** `flat_bom_generator/tests/integration/*.py`  
 **Purpose:** Test with real InvenTree Part/BomItem/Stock models
 
-**Files:** (165 tests total)
+**Files:**
 - `test_internal_supplier_expansion.py` (11 tests) - Expansion matrix arms incl. sourced-TLA roots (fixture: `internal_supplier_expansion.yaml`)
 - `test_upstream_bom_semantics.py` (15 tests) - piece_count lump semantics, inherited lines, effective consumable, merged-row scalar behavior (piece_count normalizes to 1, inherited_from nulls on disagreement) (fixture: `upstream_bom_semantics.yaml`)
 - `test_get_bom_items.py` (15 tests) - BOM item fetching and supplier lookup
 - `test_plugin_core.py` (15 tests) - Plugin registration, URLs, panels
-- `test_error_scenarios.py` (14 tests) - Error handling paths
-- `test_view_function.py` (18 tests) - FlatBOMView endpoint testing
+- `test_error_scenarios.py` - Refused requests: unknown part, part that is not an assembly, bad max_depth
+- `test_view_function.py` - The report for one BOM: response keys, rows, quantities, stock columns
 - `test_complex_bom_structures.py` (13 tests) - Multi-path/deep/wide BOM fixtures
-- `test_views_integration.py` (12 tests) - BOM traversal workflow
-- `test_query_parameters.py` (10 tests) - max_depth and query params
-- `test_plugin_settings.py` (9 tests) - Settings loading
-- `test_warning_generation.py` (7 tests) - Warning aggregation (fixture: `warning_scenarios.yaml`)
+- `test_query_parameters.py` - max_depth through the view: rows, depth reached, summary warning (fixture: `complex_bom.yaml`)
+- `test_plugin_settings.py` - `get_category_mappings()`, the only tests of it
+- `test_warning_generation.py` - Warning aggregation (fixture: `warning_scenarios.yaml`)
 - `test_view_settings_loading.py` (6 tests) - Settings/query-param plumbing
-- `test_bom_traversal_integration.py` (5 tests) - Core function integration
-- `test_circular_references.py` - Circular BOM detection
+- `test_bom_traversal_integration.py` - Core function integration
+- `test_circular_references.py` - Circular BOM error, once per entry point
 - `test_view_permissions.py` (4 tests) - Role permission dispatch
 - `test_substitute_enrichment.py` (4 tests) - Substitute part enrichment
 - `test_stock_enrichment.py` (2 tests) - Stock field enrichment
@@ -221,30 +219,9 @@ def test_serializer_validates_real_part(self):
 ---
 
 ### ✅ Priority 2: Error Scenarios (COMPLETE)
-**Time Invested:** 1.5 hours | **Tests Added:** 26 tests
 
-**What Was Tested:**
-- Database exceptions (4 tests)
-  - `Part.DoesNotExist` when part_id invalid
-  - Non-assembly parts return 400 "Part is not an assembly"
-  - Category deletion handled gracefully
-  
-- Invalid query parameters (4 tests)
-  - Non-integer max_depth returns 400
-  - Negative/zero part_id returns 404
-  - Float max_depth handled
-  
-- Empty/None plugin settings (10 tests)
-  - No categories/suppliers configured
-  - Empty string settings
-  - Mixed valid/invalid IDs
-  
-- Logging and exception handling (8 tests)
-  - Invalid IDs log warnings and continue
-  - Deleted categories logged
-  - String validation errors logged
-
-**Status:** All 26 tests passing, committed January 10, 2026
+Refused requests are tested in `test_error_scenarios.py`; empty, invalid and
+deleted category settings in `test_plugin_settings.py`.
 
 ---
 
@@ -272,8 +249,7 @@ def test_serializer_validates_real_part(self):
 4. test_multiple_warnings_aggregated_correctly - Validates 3+ warnings together
 5. test_no_warnings_for_clean_bom - Validates clean BOM (no warnings)
 6. test_warning_serialization_structure - Validates BOMWarningSerializer fields
-7. test_warnings_included_in_response_structure - Validates metadata.warnings structure
-8. test_references_combined_across_paths - SKIPPED (reference aggregation, future feature)
+7. test_references_combined_across_paths - SKIPPED (reference aggregation, future feature)
 
 **Coverage Achievement:**
 - **Before:** 85% (38 component tests: serializers + flags + helpers)
@@ -392,9 +368,7 @@ def test_serializer_validates_real_part(self):
 - Commit: 6f18581 (January 12, 2026)
 
 **Gap #2: Circular Reference Detection (CLOSED)**
-- 5 integration tests for circular reference handling
-- Test ABCA cycle detection and error dict structure
-- Validate error nodes are skipped in leaf extraction
+- An A→B→C→A cycle raises a named error from `traverse_bom` and `get_flat_bom`, and reaches the user through the view
 - Commit: 6bc3345 (January 12, 2026)
 
 **Gap #3: Plugin Core Methods (CLOSED)**
@@ -404,9 +378,8 @@ def test_serializer_validates_real_part(self):
 - Commit: e14049f (January 12, 2026)
 
 **Gap #4: Query Parameter Validation (CLOSED)**
-- 11 integration tests for max_depth parameter handling
-- Test string to int conversion, plugin setting fallback
-- Test query param overrides, BOM traversal limiting
+- max_depth through the view: no limit, 0, each level, beyond the deepest level, negative
+- The summary warning and the flags of assemblies the limit cuts off
 - Commit: 521c4de (January 12, 2026)
 
 **Gap #5: View Settings Loading (CLOSED)**
@@ -589,8 +562,6 @@ class MyFeatureTests(InvenTreeTestCase):
 | 2026-01-12 | Gap #5: View Settings | ✅ 6/6 PASS | Double-patch mocking for settings loading |
 | 2026-01-12 | Gap #6: Stock Enrichment | ✅ 2/2 PASS + 🐛 BUG FIXED | Production bug found/fixed (Part.DoesNotExist) |
 
-**Current Test Count:** 340 backend tests  
-**Breakdown:** 177 unit + 163 integration  
 **All Critical Gaps Closed:** Gaps #1-#6 complete (61 tests added)  
 **Priorities 1-4 Complete:** 100% coverage achieved via fixture-based integration tests  
 **Production Bug Fixed:** Part.DoesNotExist crash in stock enrichment

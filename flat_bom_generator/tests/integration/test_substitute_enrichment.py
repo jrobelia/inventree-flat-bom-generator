@@ -102,8 +102,6 @@ class SubstituteEnrichmentTests(InvenTreeTestCase):
 
         # Verify response structure
         self.assertEqual(response.status_code, 200)
-        self.assertIn('bom_items', response.data)
-        self.assertGreater(len(response.data['bom_items']), 0)
 
         # Find primary part in response
         primary_item = next(

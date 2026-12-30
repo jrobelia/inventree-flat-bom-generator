@@ -1,214 +1,130 @@
-"""Integration tests for FlatBOMView query parameter handling.
+"""Integration tests for the max_depth query parameter of FlatBOMView.
 
-These tests validate query parameter parsing and validation in the
-FlatBOMView.get() method, specifically focusing on max_depth parameter.
-
-Code-First Validation:
-- views.py lines 234-253 (max_depth query parameter handling)
-  - Line 234: Get max_depth from query_params (default None)
-  - Lines 235-242: If not None, validate and convert to int
-    * ValueError/TypeError → return 400 error
-  - Lines 248-253: If still None, fallback to plugin setting
-    * Get MAX_DEPTH setting from plugin
-    * Convert to int if > 0, else None
-  - Line 310: Pass max_depth to get_flat_bom()
-
-Test Strategy:
-- Valid integer values: 0, 1, 5, 10, 100
-- Edge cases: negative numbers, very large numbers
-- Plugin setting fallback when no query param
-- Query param overrides plugin setting
-- Integration with actual BOM traversal
-
-Note: Invalid cases (non-integer, float) already tested in test_error_scenarios.py
+Each test asserts what the parameter does to the rows, to the depth reached or
+to the warnings, on the multi-level BOMs in complex_bom.yaml. Values that are
+not whole numbers are refused; test_error_scenarios.py covers those.
 """
 
 import os
+
 from django.core.management import call_command
-from rest_framework.test import APIRequestFactory, force_authenticate
 from InvenTree.unit_test import InvenTreeTestCase
-from part.models import Part, PartCategory
+from part.models import BomItem
+from rest_framework.test import APIRequestFactory, force_authenticate
 
 from flat_bom_generator.views import FlatBOMView
 
+# complex_bom.yaml: a chain of single-child assemblies, SYSTEM at level 0,
+# then one part per level (pk = SYSTEM + level) down to the resistor.
+SYSTEM = 9050
+RESISTOR = 9056
+RESISTOR_LEVEL = RESISTOR - SYSTEM
+
+# complex_bom.yaml: an assembly holding two subassemblies. setUpTestData adds
+# the resistor beside them, a row that no depth limit cuts off.
+MAIN_ASSEMBLY = 9001
+SUBASSEMBLIES = [9002, 9003]
+
 
 class MaxDepthQueryParameterTests(InvenTreeTestCase):
-    """Tests for max_depth query parameter validation and behavior.
-    
-    Uses fixtures from test_complex_bom_structures to test actual
-    BOM traversal with different max_depth values.
-    """
+    """What max_depth does to the flat BOM, seen through the view."""
 
     @classmethod
     def setUpTestData(cls):
-        """Load fixture with multi-level BOM for testing."""
+        """Load the BOM fixture and grant the role FlatBOMView requires."""
         super().setUpTestData()
 
-        # Load fixture with 6-level deep BOM (System → ... → Resistor)
-        test_dir = os.path.dirname(__file__)  # integration/
-        fixtures_dir = os.path.dirname(test_dir)  # tests/
-        fixture_path = os.path.join(fixtures_dir, 'fixtures', 'complex_bom.yaml')
+        fixture_path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)), 'fixtures', 'complex_bom.yaml'
+        )
         call_command('loaddata', fixture_path, verbosity=0)
+        BomItem.objects.create(
+            part_id=MAIN_ASSEMBLY, sub_part_id=RESISTOR, raw_amount='1'
+        )
 
-        # Grant the 'bom' view permission FlatBOMView requires (role_required='bom')
         cls.user.groups.add(cls.group)
         cls.assignRole('bom.view')
 
-        # Get the deep BOM part for testing (pk 9050)
-        cls.deep_part = Part.objects.get(pk=9050)
-
-    def setUp(self):
-        """Create request factory for each test."""
-        self.factory = APIRequestFactory()
-        self.view = FlatBOMView.as_view()
-
-    def test_max_depth_zero_is_valid(self):
-        """max_depth=0 should be valid and treated as no limit."""
-        request = self.factory.get(f"/fake-url/{self.deep_part.pk}/?max_depth=0")
+    def _flat_bom(self, part_id, **query_params):
+        """Return the view's response data for a part."""
+        request = APIRequestFactory().get(f'/fake-url/{part_id}/', query_params)
         force_authenticate(request, user=self.user)
-        response = self.view(request, part_id=self.deep_part.pk)
-        
-        # Should return 200, not 400
+        response = FlatBOMView.as_view()(request, part_id=part_id)
         self.assertEqual(response.status_code, 200)
-        
-        # Should traverse entire BOM (0 means unlimited)
-        # Deep BOM has 6 levels total
-        self.assertIn('bom_items', response.data)
+        return response.data
 
-    def test_max_depth_positive_integer(self):
-        """Positive integer max_depth should be valid."""
-        request = self.factory.get(f"/fake-url/{self.deep_part.pk}/?max_depth=3")
-        force_authenticate(request, user=self.user)
-        response = self.view(request, part_id=self.deep_part.pk)
-        
-        self.assertEqual(response.status_code, 200)
-        self.assertIn('bom_items', response.data)
+    @staticmethod
+    def _part_ids(data):
+        return [item['part_id'] for item in data['bom_items']]
 
-    def test_max_depth_string_integer(self):
-        """String representation of integer should be converted."""
-        request = self.factory.get(f"/fake-url/{self.deep_part.pk}/?max_depth=5")
-        force_authenticate(request, user=self.user)
-        response = self.view(request, part_id=self.deep_part.pk)
-        
-        self.assertEqual(response.status_code, 200)
-        self.assertIn('bom_items', response.data)
+    def test_no_max_depth_reaches_every_level(self):
+        """Without the parameter the whole BOM is expanded."""
+        data = self._flat_bom(SYSTEM)
 
-    def test_max_depth_large_number(self):
-        """Very large max_depth should be valid (acts as no limit)."""
-        request = self.factory.get(f"/fake-url/{self.deep_part.pk}/?max_depth=1000")
-        force_authenticate(request, user=self.user)
-        response = self.view(request, part_id=self.deep_part.pk)
-        
-        self.assertEqual(response.status_code, 200)
-        self.assertIn('bom_items', response.data)
+        self.assertEqual(self._part_ids(data), [RESISTOR])
+        self.assertEqual(data['max_depth_reached'], RESISTOR_LEVEL)
+        self.assertEqual(data['metadata']['warnings'], [])
 
-    def test_max_depth_negative_converted_to_int(self):
-        """Negative max_depth should convert to int (behavior defined by get_flat_bom)."""
-        # Note: This tests that query param parsing accepts negative numbers.
-        # The actual behavior with negative max_depth is handled by get_flat_bom,
-        # which is tested in test_complex_bom_structures.py
-        request = self.factory.get(f"/fake-url/{self.deep_part.pk}/?max_depth=-1")
-        force_authenticate(request, user=self.user)
-        response = self.view(request, part_id=self.deep_part.pk)
-        
-        # Should not raise 400 error during parsing
-        self.assertEqual(response.status_code, 200)
+    def test_max_depth_zero_means_no_limit(self):
+        """max_depth=0 returns the same report as no limit."""
+        self.assertEqual(
+            self._flat_bom(SYSTEM, max_depth=0), self._flat_bom(SYSTEM)
+        )
 
-    def test_no_max_depth_param_uses_plugin_setting(self):
-        """Without max_depth param, should use plugin MAX_DEPTH setting."""
-        # Create request without max_depth parameter
-        request = self.factory.get(f"/fake-url/{self.deep_part.pk}/")
-        force_authenticate(request, user=self.user)
-        response = self.view(request, part_id=self.deep_part.pk)
-        
-        # Should successfully process request using plugin setting
-        self.assertEqual(response.status_code, 200)
-        self.assertIn('bom_items', response.data)
+    def test_max_depth_at_or_beyond_the_deepest_level_changes_nothing(self):
+        """A limit the BOM never exceeds returns the same report as no limit."""
+        unlimited = self._flat_bom(SYSTEM)
 
-    def test_query_param_overrides_plugin_setting(self):
-        """max_depth query param should override plugin setting.
-        
-        This test validates that query parameters take precedence over
-        plugin configuration, which is important for API flexibility.
+        for max_depth in (RESISTOR_LEVEL, RESISTOR_LEVEL + 1, 1000):
+            with self.subTest(max_depth=max_depth):
+                self.assertEqual(
+                    self._flat_bom(SYSTEM, max_depth=max_depth), unlimited
+                )
+
+    def test_max_depth_stops_at_that_level(self):
+        """The assembly at the limit becomes the row, in place of what is below it."""
+        for max_depth in range(1, RESISTOR_LEVEL):
+            with self.subTest(max_depth=max_depth):
+                data = self._flat_bom(SYSTEM, max_depth=max_depth)
+
+                self.assertEqual(self._part_ids(data), [SYSTEM + max_depth])
+                self.assertEqual(data['max_depth_reached'], max_depth)
+
+    def test_negative_max_depth_expands_nothing(self):
+        """A negative limit stops at the part itself, which becomes the only row.
+
+        This records what the API does today, not a decision: the panel's field
+        starts at 0 and never sends one.
         """
-        # Even if plugin has MAX_DEPTH setting, query param should override
-        request = self.factory.get(f"/fake-url/{self.deep_part.pk}/?max_depth=2")
-        force_authenticate(request, user=self.user)
-        response = self.view(request, part_id=self.deep_part.pk)
-        
-        self.assertEqual(response.status_code, 200)
-        
-        # Verify the response is valid (actual depth limiting tested elsewhere)
-        self.assertIn('bom_items', response.data)
+        data = self._flat_bom(SYSTEM, max_depth=-1)
 
+        self.assertEqual(self._part_ids(data), [SYSTEM])
+        self.assertEqual(data['max_depth_reached'], 0)
 
-class QueryParameterIntegrationTests(InvenTreeTestCase):
-    """Integration tests for query parameters with actual BOM traversal.
-    
-    Tests that max_depth parameter correctly affects BOM traversal depth.
-    """
+    def test_assembly_cut_off_by_the_limit_is_not_called_empty(self):
+        """It is marked max_depth_exceeded, never assembly_no_children."""
+        data = self._flat_bom(MAIN_ASSEMBLY, max_depth=1)
 
-    @classmethod
-    def setUpTestData(cls):
-        """Create test BOM with known depth."""
-        super().setUpTestData()
+        self.assertEqual(
+            {i['part_id']: i['max_depth_exceeded'] for i in data['bom_items']},
+            {**dict.fromkeys(SUBASSEMBLIES, True), RESISTOR: False},
+        )
+        for item in data['bom_items']:
+            self.assertFalse(item['assembly_no_children'], item['ipn'])
 
-        # Load fixture with 6-level deep BOM
-        test_dir = os.path.dirname(__file__)
-        fixtures_dir = os.path.dirname(test_dir)
-        fixture_path = os.path.join(fixtures_dir, 'fixtures', 'complex_bom.yaml')
-        call_command('loaddata', fixture_path, verbosity=0)
+    def test_one_warning_counts_the_assemblies_cut_off(self):
+        """One summary warning covers every assembly the limit cut off."""
+        for part_id, cut_off in ((SYSTEM, 1), (MAIN_ASSEMBLY, len(SUBASSEMBLIES))):
+            with self.subTest(cut_off=cut_off):
+                warnings = self._flat_bom(part_id, max_depth=1)['metadata']['warnings']
 
-        # Grant the 'bom' view permission FlatBOMView requires (role_required='bom')
-        cls.user.groups.add(cls.group)
-        cls.assignRole('bom.view')
-
-        cls.deep_part = Part.objects.get(pk=9050)  # System (6 levels deep)
-
-    def setUp(self):
-        """Create request factory for each test."""
-        self.factory = APIRequestFactory()
-        self.view = FlatBOMView.as_view()
-
-    def test_max_depth_limits_traversal(self):
-        """max_depth=3 should stop at level 3, not reach leaf at level 6."""
-        request = self.factory.get(f"/fake-url/{self.deep_part.pk}/?max_depth=3")
-        force_authenticate(request, user=self.user)
-        response = self.view(request, part_id=self.deep_part.pk)
-        
-        self.assertEqual(response.status_code, 200)
-        
-        # With max_depth=3, should stop before reaching the resistor at level 6
-        # The exact parts returned depend on BOM structure, but we can verify
-        # that traversal completed without errors
-        self.assertIn('bom_items', response.data)
-        self.assertIsInstance(response.data['bom_items'], list)
-
-    def test_max_depth_unlimited_reaches_all_levels(self):
-        """Without max_depth limit, should reach all 6 levels."""
-        # No max_depth parameter = unlimited
-        request = self.factory.get(f"/fake-url/{self.deep_part.pk}/")
-        force_authenticate(request, user=self.user)
-        response = self.view(request, part_id=self.deep_part.pk)
-        
-        self.assertEqual(response.status_code, 200)
-        
-        # Should reach the resistor at level 6
-        bom_items = response.data.get('bom_items', [])
-        
-        # Resistor (pk 9056) should be in flat BOM if traversal reached level 6
-        part_ids = [item['part_id'] for item in bom_items]
-        self.assertIn(9056, part_ids, "Should reach resistor at level 6 without max_depth limit")
-
-    def test_max_depth_high_value_reaches_all_levels(self):
-        """max_depth higher than BOM depth should reach all levels."""
-        request = self.factory.get(f"/fake-url/{self.deep_part.pk}/?max_depth=10")
-        force_authenticate(request, user=self.user)
-        response = self.view(request, part_id=self.deep_part.pk)
-        
-        self.assertEqual(response.status_code, 200)
-        
-        # Should reach the resistor at level 6
-        bom_items = response.data.get('bom_items', [])
-        part_ids = [item['part_id'] for item in bom_items]
-        self.assertIn(9056, part_ids, "Should reach resistor at level 6 with max_depth=10")
+                self.assertEqual(
+                    [w['type'] for w in warnings], ['max_depth_reached']
+                )
+                self.assertIsNone(warnings[0]['part_id'])
+                # The view writes "1 assemblies" (#74 leaves its wording alone),
+                # so accept the singular too.
+                self.assertRegex(
+                    warnings[0]['message'],
+                    rf'stopped at depth 1\. {cut_off} assembl(y|ies) not fully expanded',
+                )

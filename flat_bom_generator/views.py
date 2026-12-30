@@ -546,7 +546,7 @@ class FlatBOMView(APIView):
             )
 
         except CircularBOMError as e:
-            # The user can fix a circular BOM once they know which part it is.
+            # The user can fix a circular BOM once they know the part and the BOM that holds the line.
             logger.exception(f"Circular BOM under part {part_id}")
             return Response(
                 {"error": f"Failed to generate flat BOM: {e}"},

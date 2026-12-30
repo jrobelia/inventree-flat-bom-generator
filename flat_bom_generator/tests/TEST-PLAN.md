@@ -83,7 +83,7 @@ python -m unittest flat_bom_generator.tests.test_categorization -v
 - `test_warning_generation.py` (7 tests) - Warning aggregation (fixture: `warning_scenarios.yaml`)
 - `test_view_settings_loading.py` (6 tests) - Settings/query-param plumbing
 - `test_bom_traversal_integration.py` (5 tests) - Core function integration
-- `test_circular_references.py` (5 tests) - Circular BOM detection
+- `test_circular_references.py` - Circular BOM detection
 - `test_view_permissions.py` (4 tests) - Role permission dispatch
 - `test_substitute_enrichment.py` (4 tests) - Substitute part enrichment
 - `test_stock_enrichment.py` (2 tests) - Stock field enrichment
@@ -166,7 +166,7 @@ def test_view_with_valid_part(self):
 from flat_bom_generator.bom_traversal import get_flat_bom
 
 def test_get_flat_bom_with_real_parts(self):
-    result, imp_count, warnings, max_depth = get_flat_bom(self.part.pk)
+    result, imp_count, max_depth = get_flat_bom(self.part.pk)
     self.assertIsInstance(result, list)
     self.assertGreater(len(result), 0)
 ```

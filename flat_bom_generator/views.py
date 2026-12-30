@@ -7,7 +7,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .bom_traversal import get_flat_bom
+from .bom_traversal import CircularBOMError, get_flat_bom
 from .categorization import _check_unit_mismatch
 from .serializers import (
     BOMWarningSerializer,
@@ -559,6 +559,13 @@ class FlatBOMView(APIView):
                 status=status.HTTP_200_OK,
             )
 
+        except CircularBOMError as e:
+            # The user can fix a circular BOM once they know which part it is.
+            logger.exception(f"Circular BOM under part {part_id}")
+            return Response(
+                {"error": f"Failed to generate flat BOM: {e}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
         except Exception:
             logger.exception(f"Error generating flat BOM for part {part_id}")
             return Response(

@@ -225,7 +225,7 @@ flat_bom, imp_count, max_depth_reached = get_flat_bom(part_id, max_depth=None)
 
 **Important**: `max_depth_reached` is an **integer** representing the actual BOM depth traversed, not a boolean flag. This is critical for tests and API responses.
 
-Warnings are assembled in the view after a complete traversal. A BOM read error aborts the report, so the view returns an error rather than a partial list or a false missing-children warning.
+Warnings are assembled in the view after a complete traversal. A BOM read error aborts the report, so the view returns an error rather than a partial list or a false missing-children warning. The error text is generic and the detail goes to the server log, except for a circular BOM (`CircularBOMError`), whose message names the part.
 
 **Critical Pattern**: `visited.copy()` allows same part in different branches while preventing circular references
 

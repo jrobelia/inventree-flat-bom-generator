@@ -111,7 +111,6 @@ class StockEnrichmentErrorHandlingTests(InvenTreeTestCase):
                 }
             ],
             0,  # total_ifps_processed
-            [],  # ctl_warnings
             0   # max_depth_reached
         )
 
@@ -221,7 +220,6 @@ class StockEnrichmentErrorHandlingTests(InvenTreeTestCase):
                 },
             ],
             0,  # total_ifps_processed
-            [],  # ctl_warnings
             0   # max_depth_reached
         )
 

@@ -69,7 +69,8 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
         self.assertIn('Circular BOM reference detected', error_msg)
         self.assertIn('CIRC-A', error_msg)  # Part IPN from fixture
         self.assertIn(str(self.part_a.pk), error_msg)
-        self.assertIn('Remove it from the BOM', error_msg)  # What to do about it
+        # The BOM whose line closes the loop, where the user can remove it
+        self.assertIn(f'in the BOM of CIRC-C (Part ID: {self.part_c.pk})', error_msg)
 
     def test_circular_reference_error_message_structure(self):
         """ValueError message should contain all required information."""
@@ -86,7 +87,8 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
         self.assertIn('CIRC-A', error_msg)  # Part IPN from fixture
         self.assertIn(str(self.part_a.pk), error_msg)  # Part ID
         self.assertIn('level 3', error_msg)  # Level where circular ref detected
-        self.assertIn('Remove it from the BOM', error_msg)  # What to do about it
+        # The BOM whose line closes the loop, where the user can remove it
+        self.assertIn(f'in the BOM of CIRC-C (Part ID: {self.part_c.pk})', error_msg)
 
     def test_error_nodes_cannot_exist(self):
         """Error nodes no longer exist - circular refs raise ValueError."""
@@ -121,6 +123,10 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
         self.assertIn('Circular BOM reference', response.data['error'])
         self.assertIn(self.part_a.IPN, response.data['error'])
         self.assertIn(f'Part ID: {self.part_a.pk}', response.data['error'])
+        self.assertIn(
+            f'in the BOM of {self.part_c.IPN} (Part ID: {self.part_c.pk})',
+            response.data['error'],
+        )
 
     def test_circular_reference_raises_not_logs(self):
         """Circular reference detection raises ValueError, not just logging."""

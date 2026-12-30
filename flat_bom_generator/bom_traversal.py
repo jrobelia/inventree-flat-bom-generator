@@ -15,8 +15,14 @@ _UNSET = object()
 class CircularBOMError(ValueError):
     """A part appears somewhere below itself in its own BOM.
 
-    The message names the part and is safe to show to the user as is.
+    The message names the part and the BOM whose line closes the loop, and is
+    safe to show to the user as is.
     """
+
+
+def _describe_part(part) -> str:
+    """Name a part in a message: its IPN, or its name when it has none."""
+    return f"{part.IPN or part.name} (Part ID: {part.pk})"
 
 
 def _resolve_unit_registry():
@@ -181,15 +187,6 @@ def traverse_bom(
 
     part_id = part.pk
 
-    # CRITICAL: Prevent infinite loops from circular BOMs
-    # InvenTree refuses circular BOMs on entry, but imported or legacy data can hold one.
-    if part_id in visited:
-        raise CircularBOMError(
-            f"Circular BOM reference detected for {part.IPN or part.name} "
-            f"(Part ID: {part_id}) at level {level}. This part is inside its "
-            f"own BOM. Remove it from the BOM it was added to by mistake, then generate again."
-        )
-
     # Add to visited for this branch
     visited.add(part_id)
 
@@ -285,6 +282,19 @@ def traverse_bom(
                 child_cumulative_qty = (
                     parent_qty * child_qty * bom_item.get("piece_count", 1)
                 )
+
+                # CRITICAL: Prevent infinite loops from circular BOMs
+                # InvenTree refuses circular BOMs on entry, but imported or legacy
+                # data can hold one. The line's own part, not the part being
+                # expanded, holds the BOM to fix: an inherited line lives on the template.
+                if child_part.pk in visited:
+                    raise CircularBOMError(
+                        f"Circular BOM reference detected for {_describe_part(child_part)} "
+                        f"at level {level + 1}. This part is inside its own BOM. "
+                        f"The line to check is in the BOM of "
+                        f"{_describe_part(bom_item['bom_item_part'])}. Remove it if it was "
+                        f"added by mistake, then generate again."
+                    )
 
                 # CRITICAL: Pass visited.copy() to allow same part in different branches
                 child_node = traverse_bom(

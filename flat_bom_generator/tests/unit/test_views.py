@@ -66,7 +66,7 @@ class BOMReadFailureTests(unittest.TestCase):
             allocation_count=lambda: 0, get_bom_items=MagicMock(),
         )
 
-    def _render_bom(self, fail_at=None, circular=False, root_ipn="P1"):
+    def _render_bom(self, fail_at=None, circular=False, root_ipn="P1", inherited=False):
         from django.db import DatabaseError
         from flat_bom_generator.views import FlatBOMView
 
@@ -74,10 +74,11 @@ class BOMReadFailureTests(unittest.TestCase):
         root.IPN = root_ipn
         leaf = self._part(2, assembly=False)
         child = self._part(3, assembly=True)
+        template = self._part(4, assembly=True)
 
-        def line(pk, part):
+        def line(pk, part, holder=root):
             return SimpleNamespace(
-                pk=pk, sub_part=part, part=root, quantity=2, piece_count=1,
+                pk=pk, sub_part=part, part=holder, quantity=2, piece_count=1,
                 is_consumable=False, reference="", note="", optional=False, inherited=False,
             )
 
@@ -88,7 +89,7 @@ class BOMReadFailureTests(unittest.TestCase):
             line(10, leaf), line(11, child),
         ]
         child.get_bom_items.return_value.prefetch_related.return_value.select_related.return_value = (
-            [line(12, root)] if circular else []
+            [line(12, root, holder=template if inherited else child)] if circular else []
         )
         if fail_at is not None:
             {1: root, 3: child}[fail_at].get_bom_items.side_effect = DatabaseError(
@@ -117,15 +118,21 @@ class BOMReadFailureTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 500)
                 self.assertEqual(response.data, {"error": "Failed to generate flat BOM"})
 
-    def test_circular_bom_error_names_the_part(self):
+    def test_circular_bom_error_names_the_part_and_the_bom_holding_the_line(self):
         response = self._render_bom(circular=True)
         self.assertEqual(response.status_code, 500)
         self.assertEqual(
             response.data["error"],
             "Failed to generate flat BOM: Circular BOM reference detected for P1 "
-            "(Part ID: 1) at level 2. This part is inside its own BOM. Remove it from "
-            "the BOM it was added to by mistake, then generate again.",
+            "(Part ID: 1) at level 2. This part is inside its own BOM. The line to "
+            "check is in the BOM of P3 (Part ID: 3). Remove it if it was added by "
+            "mistake, then generate again.",
         )
+
+    def test_circular_bom_error_names_the_template_that_holds_an_inherited_line(self):
+        """The line can only be removed on the template, not on the variant."""
+        response = self._render_bom(circular=True, inherited=True)
+        self.assertIn("in the BOM of P4 (Part ID: 4)", response.data["error"])
 
     def test_circular_bom_error_uses_the_name_of_a_part_without_ipn(self):
         response = self._render_bom(circular=True, root_ipn="")

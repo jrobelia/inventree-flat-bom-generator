@@ -69,6 +69,7 @@ class CircularReferenceDetectionTests(InvenTreeTestCase):
         self.assertIn('Circular BOM reference detected', error_msg)
         self.assertIn('CIRC-A', error_msg)  # Part IPN from fixture
         self.assertIn(str(self.part_a.pk), error_msg)
+        self.assertIn('level 3', error_msg)  # Level where circular ref detected
         # The BOM whose line closes the loop, where the user can remove it
         self.assertIn(f'in the BOM of {self.part_c.IPN} (Part ID: {self.part_c.pk})', error_msg)
 

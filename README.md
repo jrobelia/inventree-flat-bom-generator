@@ -353,7 +353,7 @@ This is the first of three planned plugins to enhance InvenTree's manufacturing 
 
 1. **Flat BOM Generator** (this plugin) - Flattens nested BOMs into a purchasing-focused view with stock analysis, substitute parts, and build margin planning
 2. **Build Order Generator** (planned) - Traverses the BOM tree and creates InvenTree build orders for every sub-assembly that needs building, with an interactive preview tree before creation
-3. **Material Planning** (planned) - Works out what to buy for a build plan, counting finished sub-assemblies in stock and open build and purchase orders, and later writes the purchase orders. It reads InvenTree directly and takes nothing from the flat BOM
+3. **Material Planning** (planned) - Works out what to buy for a build plan you type in plus the open build orders you choose, after using stock (built sub-assemblies included) and the open purchase orders you choose. Writing the purchase orders comes later. It reads InvenTree directly and takes nothing from the flat BOM
 
 Each plugin produces actionable but temporary output for manufacturing and purchasing workflows. They share conventions (DRF serializers, React/Mantine frontend, Vitest testing) but are independent codebases -- no shared library required.
 

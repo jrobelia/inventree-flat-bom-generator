@@ -4,7 +4,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 ## Before exploring, read these
 
-- **The suite glossary**, for words shared by the Flat BOM, Build Order and Purchase List plugins: `docs/reference/inventree-bom-build-buy-suite/GLOSSARY.md` in the toolkit ([GitHub](https://github.com/jrobelia/inventree-plugin-ai-toolkit/blob/main/docs/reference/inventree-bom-build-buy-suite/GLOSSARY.md), private). `BOUNDARIES.md` beside it says which plugin owns what, and `docs/adr/` beside it holds the decisions that span them.
+- **The suite glossary**, for words shared by the Flat BOM, Build Order and Material Planning plugins: `docs/reference/inventree-bom-build-buy-suite/GLOSSARY.md` in the toolkit ([GitHub](https://github.com/jrobelia/inventree-plugin-ai-toolkit/blob/main/docs/reference/inventree-bom-build-buy-suite/GLOSSARY.md), private). `BOUNDARIES.md` beside it says which plugin owns what, and `docs/adr/` beside it holds the decisions that span them.
 - **`GLOSSARY.md`** at this repo's root, for flat BOM words the suite glossary does not define. Until the first one is settled the file does not exist; `/mattpocock-skills:domain-modeling` creates it.
 - **`docs/adr/`**: read the ADRs that touch the area you're about to work in.
 
